@@ -1,3 +1,4 @@
+import { byHeroWinRate } from '@/heroOrder'
 import React, { useMemo, useState } from 'react'
 import { Crosshair, Search, Star } from 'lucide-react'
 import { matchesSearchQuery } from '@shared/pinyin'
@@ -63,7 +64,7 @@ export const TierRadar: React.FC<TierRadarProps> = ({
           pinyinInitials: h.pinyinInitials
         })
       })
-      .sort((a, b) => b.smoothedWinRate - a.smoothedWinRate)
+      .sort(byHeroWinRate)
   }, [heroes, query, activeRole, favSet])
 
   return (

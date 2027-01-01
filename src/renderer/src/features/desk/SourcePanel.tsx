@@ -11,7 +11,7 @@ const providers = [
     pref: 'enableAramKit',
     url: 'https://aramkit.cn/zh-CN/champions',
     description:
-      '每 6 小时检查英雄榜。查看英雄推荐时，按英雄编号加载海克斯、分轮胜率和装备。单项满 200 场才使用。'
+      '每 6 小时检查英雄榜。优先加载当前英雄，空闲时每分钟最多预载 1 位收藏、最近浏览或热门英雄。单项满 200 场才使用。'
   },
   {
     id: 'mayhem',
@@ -161,7 +161,7 @@ export function SourceDrawer(
         <SourcePanel {...props} />
         <button onClick={onSync} className="desk-action mt-4 w-full" disabled={syncing}>
           <RefreshCw className={syncing ? 'animate-spin' : ''} />
-          {syncing ? '同步中' : '同步数据源'}
+          {syncing ? '同步中…' : '同步数据源'}
         </button>
         {!prefs.autoSyncDataOnBoot && <p>自动同步已关闭，请手动同步。</p>}
       </div>
@@ -183,7 +183,8 @@ export function HeroSources({ meta, id }: { meta: DatasetMetadata; id: string })
       <b>各来源英雄胜率</b>
       {providers.map(({ id: key, title, url }) => {
         const info = sources[key],
-          rate = info.heroRates?.[id]
+          rate = info.heroRates?.[id],
+          games = info.heroSamples?.[id]
         return info.weight > 0 && rate !== undefined ? (
           <div className="desk-line mt-2" key={key}>
             <button
@@ -192,7 +193,14 @@ export function HeroSources({ meta, id }: { meta: DatasetMetadata; id: string })
             >
               {title}
             </button>
-            <b>{pct(rate)}</b>
+            <span className="desk-source-stat">
+              {games !== undefined && (
+                <small>
+                  {count(games)} 场{games < (key === 'aramkit' ? 200 : 100) ? ' · 仅展示' : ''}
+                </small>
+              )}
+              <b>{pct(rate)}</b>
+            </span>
           </div>
         ) : null
       })}
@@ -200,7 +208,7 @@ export function HeroSources({ meta, id }: { meta: DatasetMetadata; id: string })
         <p>
           {sources.aramkit.detailHeroes?.includes(id)
             ? '已缓存该英雄的 ARAMKit 选牌、分轮及装备统计。'
-            : '查看英雄推荐后，空闲时按需缓存 ARAMKit 详情。'}
+            : '尚未缓存该英雄的 ARAMKit 详情。'}
         </p>
       )}
     </section>

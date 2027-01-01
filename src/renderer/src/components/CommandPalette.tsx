@@ -1,3 +1,4 @@
+import { byHeroWinRate } from '@/heroOrder'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { BookMarked, Compass, CornerDownLeft, Search, Settings } from 'lucide-react'
 import { matchesSearchQuery, toPinyinIndex } from '@shared/pinyin'
@@ -126,7 +127,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
 
     if (!q) {
       const topHeroes = Object.values(heroes)
-        .sort((a, b) => b.smoothedWinRate - a.smoothedWinRate)
+        .sort(byHeroWinRate)
         .slice(0, 5)
         .map((hero): CommandEntry => ({ kind: 'hero', id: `hero-${hero.id}`, hero }))
 
@@ -162,7 +163,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
           pinyinInitials: h.pinyinInitials
         })
       )
-      .sort((a, b) => b.smoothedWinRate - a.smoothedWinRate)
+      .sort(byHeroWinRate)
       .slice(0, 8)
       .map((hero) => ({ kind: 'hero', id: `hero-${hero.id}`, hero }))
 

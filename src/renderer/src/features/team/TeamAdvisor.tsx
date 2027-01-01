@@ -1,3 +1,4 @@
+import { byHeroWinRate } from '@/heroOrder'
 import { useEffect, useMemo, useState } from 'react'
 import {
   ChevronRight,
@@ -41,6 +42,8 @@ function Portrait({ hero }: { hero: HeroMeta }) {
       {hero.avatarUrl && (
         <img
           src={hero.avatarUrl}
+          width={28}
+          height={28}
           alt=""
           loading="lazy"
           className="absolute inset-0 size-full object-cover"
@@ -77,7 +80,7 @@ function HeroPool({
               extraKeywords: h.title + ' ' + h.alias
             })
         )
-        .sort((a, b) => b.smoothedWinRate - a.smoothedWinRate),
+        .sort(byHeroWinRate),
     [heroes, role, query]
   )
   const full = draft.team.length >= 5
@@ -98,7 +101,9 @@ function HeroPool({
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             aria-label="搜索英雄"
-            placeholder="英雄名 / 外号 / 拼音"
+            name="team-search"
+            autoComplete="off"
+            placeholder="英雄名、外号或拼音…"
             className="rounded-sm border-border bg-background pl-7"
           />
         </div>

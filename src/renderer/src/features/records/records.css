@@ -33,7 +33,7 @@
   background: var(--card);
   color: var(--foreground);
   border: 1px solid var(--border);
-  border-bottom: 2px solid var(--desk-gold);
+  border-bottom: 2px solid var(--foreground);
   border-radius: 4px;
   gap: 8px;
   width: min(28vw, 340px);

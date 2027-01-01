@@ -84,12 +84,13 @@ describe('simple combat decisions', () => {
     expect(combatChoice({ currentLevel: 18, pickedAugmentIds: ['a', 'b', 'c', 'd'] })).toBe(4)
   })
 
-  it('keeps situational points, same-rarity ranking and observed single-card results distinct', () => {
+  it('keeps situational points, same-rarity ranking and calibrated single-card results distinct', () => {
     const text = renderCard()
     for (const label of [
       '评分 56.8',
       '棱彩排名 5 / 39',
-      '胜率 54.8%',
+      '校准胜率 54.4%',
+      '较英雄 +2.4 个百分点',
       '5,200 场',
       '第 2 次选择',
       '首选',
@@ -100,6 +101,30 @@ describe('simple combat decisions', () => {
     expect(combatScore({ ...candidate, rankingScore: 104 })).toBe(100)
     expect(combatScore({ ...candidate, rankingScore: -3 })).toBe(0)
     expect(renderCard({}, [])).not.toMatch(/已选|联动|大法师|\+2\.4 分/)
+  })
+
+  it('uses the same rounded hero baseline in the HUD and on the desktop', () => {
+    const statistics = {
+      ...candidate.statistics!,
+      smoothedWinRate: 0.5228,
+      observedWinRate: 0.5132,
+      heroWinRate: 0.49497285,
+      deltaFromHero: 0.0278
+    }
+    for (const variant of ['desktop', 'hud', 'score'] as const) {
+      const html = renderToStaticMarkup(
+        <CombatScoreCard variant={variant} meta={card} ev={{ ...candidate, statistics }} />
+      ).replace(/<[^>]+>/g, '')
+      expect(html).toContain('胜率 52.3%')
+      expect(html).toContain('较英雄 +2.8 个百分点')
+      expect(html).not.toContain('51.3%')
+    }
+    expect(
+      renderCard({ statistics: { ...statistics, heroWinRate: 0.5226, deltaFromHero: 0.0002 } })
+    ).toContain('较英雄 +0.0 个百分点')
+    expect(renderCard({ statistics: { ...statistics, smoothedWinRate: NaN } })).not.toMatch(
+      /NaN|%|百分点/
+    )
   })
 
   it('distinguishes a negative observed pair from a bonus and never crowns a hard conflict', () => {

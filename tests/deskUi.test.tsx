@@ -1,3 +1,5 @@
+import { byHeroWinRate } from '@/heroOrder'
+import { ItemLine } from '@/features/desk/Recommendation'
 import { CatalogIcon } from '../src/renderer/src/components/CatalogIcon'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
@@ -63,11 +65,43 @@ describe('对局桌面', () => {
         updateLabel=""
       />
     )
-    expect(html).toMatch(/01.*推荐.*02.*数据.*03.*历史.*04.*对局.*05.*设置/)
-    expect(html).toContain('aria-current="page"><b>02</b>')
-    expect(html).toContain('客户端未连接')
+    expect(html).toMatch(/推荐.*数据.*历史.*对局.*设置/)
+    expect(html).toMatch(/aria-current="page">[^]*?数据<\/button>/)
+    expect(html).not.toContain('未连接')
+    expect(html).toContain('Alt+Q')
     expect(html).toContain('切换深色')
   })
+  it('设备离线时提供可读的装备简称和完整名称', () => {
+    const cap = { ...items['3089'], name: '灭世者的死亡之帽', iconUrl: '' }
+    const html = renderToStaticMarkup(<ItemLine ids={['3089']} items={{ '3089': cap }} />)
+    expect(html).toContain('>大帽</i>')
+    expect(html).toContain('aria-label="灭世者的死亡之帽"')
+  })
+
+  it('按当前胜率排序，平局按样本量，使用相同的默认榜单', () => {
+    const rows = [
+      { ...heroes['157'], rank: 1, smoothedWinRate: 0.53 },
+      { ...heroes['99'], rank: 2, smoothedWinRate: 0.54, games: 500 },
+      { ...heroes['4'], rank: 3, smoothedWinRate: 0.54, games: 800 }
+    ]
+    const html = renderToStaticMarkup(
+      <DataDesk
+        heroes={Object.fromEntries(rows.map((h) => [h.id, h]))}
+        augments={augments}
+        meta={meta}
+        favorites={[]}
+        onHero={noop}
+        onAugment={noop}
+        onSync={noop}
+        syncing={false}
+      />
+    )
+    expect(rows.sort(byHeroWinRate).map((h) => h.id)).toEqual(['4', '99', '157'])
+    expect([...html.matchAll(/<strong>([^<]+)<\/strong>/g)].map((m) => m[1])).toEqual(
+      rows.map((h) => h.title)
+    )
+  })
+
   it('展示双方十人，己方只计一次，阵亡时明确提示击杀来源', () => {
     const gs = makeGameState({
       connectionMode: 'live-in-game',

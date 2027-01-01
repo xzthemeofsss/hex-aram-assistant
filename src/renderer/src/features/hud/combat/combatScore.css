@@ -1,296 +1,304 @@
-.combat-card, .combat-picked {
-  --combat-gold: #e3b95c;
-  --combat-ink: #fbf7eb;
-  --combat-mute: #bac3bd;
+.combat-card,
+.combat-picked {
+  --combat-ink: #fafafa;
+  --combat-mute: #c4c4c4;
+  --combat-blue: #7abaff;
+  --combat-positive: #74e5af;
+  --combat-risk: #ff9da4;
+  --combat-warn: #ffce83;
+  --combat-line: #444;
   font-variant-numeric: tabular-nums;
   font-size: 14px;
   letter-spacing: normal;
-  line-height: 1.4;
+  line-height: 1.45;
   color: var(--combat-mute);
 }
-
-:is(.combat-card, .combat-picked) [data-rarity="gold"], .combat-card[data-rarity="gold"] {
-  --combat-color: #e9bf69;
-  --combat-band: linear-gradient(130deg, #f7d58b, #cca054);
+.desk-scoreboard :is(.combat-card, .combat-picked) {
+  --combat-ink: var(--foreground);
+  --combat-mute: var(--muted-foreground);
+  --combat-blue: var(--accent);
+  --combat-line: var(--border);
+  --combat-positive: var(--desk-green);
+  --combat-risk: var(--desk-red);
+  --combat-warn: var(--desk-red);
 }
-
-:is(.combat-card, .combat-picked) [data-rarity="prismatic"], .combat-card[data-rarity="prismatic"] {
-  --combat-color: #ded4ff;
-  --combat-band: linear-gradient(130deg, #f0a8e6, #9ddfea);
+:is(.combat-card, .combat-picked) [data-rarity='gold'],
+.combat-card[data-rarity='gold'] {
+  --combat-band: #fff1d6;
+  --combat-tone: #875200;
 }
-
-:is(.combat-card, .combat-picked) [data-rarity="silver"], .combat-card[data-rarity="silver"] {
-  --combat-color: #c9d7df;
-  --combat-band: linear-gradient(130deg, #c0cbd6, #e6eef2);
+:is(.combat-card, .combat-picked) [data-rarity='prismatic'],
+.combat-card[data-rarity='prismatic'] {
+  --combat-band: #f1edff;
+  --combat-tone: #6132ba;
 }
-
+:is(.combat-card, .combat-picked) [data-rarity='silver'],
+.combat-card[data-rarity='silver'] {
+  --combat-band: #f0f2f5;
+  --combat-tone: #454e60;
+}
 .combat-card {
   container: combat / inline-size;
-  display: flex;
-  flex-wrap: wrap;
-  width: 100%;
   min-width: 0;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  width: 100%;
 }
-
-.combat-picked, .combat-picked > span, .combat-identity, .combat-kind, .combat-subhead, .combat-samples {
+.combat-picked,
+.combat-picked > span,
+.combat-identity,
+.combat-kind,
+.combat-subhead,
+.combat-samples,
+.combat-metrics {
   display: flex;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
 }
-
 .combat-picked {
   gap: 12px;
   font-size: 13px;
 }
-
 .combat-picked > span[data-rarity] {
-  font-size: 15px;
-  color: var(--combat-color);
-  font-weight: 600;
+  color: var(--combat-ink);
+  font-weight: 550;
 }
-
 .combat-icon {
-  width: 46px;
+  width: 44px;
   aspect-ratio: 1;
   display: grid;
   place-items: center;
   flex: none;
   position: relative;
   overflow: hidden;
-  border: 1px solid var(--combat-color);
-  border-radius: 16%;
+  border-radius: 10px;
   background: var(--combat-band);
-  color: #161d1c;
-  font-size: 1.1em;
-  font-weight: 700;
+  color: var(--combat-tone);
+  font-size: 14px;
+  font-weight: 650;
   text-shadow: none;
 }
-
 .combat-icon img {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  background: #253032;
   object-fit: cover;
 }
-
 .combat-picked .combat-icon {
   width: 28px;
+  font-size: 11px;
+  border-radius: 6px;
 }
-
+.combat-card[data-variant='desktop'] {
+  display: grid;
+  grid-template-columns: minmax(205px, 38%) minmax(0, 1fr);
+  gap: 16px;
+  padding: 16px;
+  align-items: center;
+  border: 1px solid var(--combat-line);
+  border-radius: 10px;
+}
+.desk-score .combat-card[data-recommended] {
+  border-color: color-mix(in srgb, var(--combat-blue) 58%, var(--card));
+  background: color-mix(in srgb, var(--combat-blue) 4%, var(--card));
+}
+.desk-score .desk-score-choice:hover .combat-card[data-recommended] {
+  border-color: var(--combat-blue);
+  background: color-mix(in srgb, var(--combat-blue) 8%, var(--card));
+}
 .combat-identity {
-  width: 34%;
-  flex: none;
-  flex-wrap: nowrap;
-  gap: 12px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px 12px;
   font-size: 12px;
 }
-
+.combat-identity > div {
+  display: contents;
+}
+.combat-identity .combat-icon {
+  grid-row: 1/3;
+}
 .combat-identity b {
-  color: var(--combat-color);
+  color: var(--combat-ink);
   font-size: 16px;
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
-
 .combat-kind {
-  margin-block: 4px;
+  gap: 8px;
 }
-
 .combat-kind > span {
   padding: 1px 6px;
-  border-radius: 3px;
+  border-radius: 5px;
   background: var(--combat-band);
-  color: #192122;
-  text-shadow: none;
+  color: var(--combat-tone);
+  font-size: 11px;
+  font-weight: 550;
 }
-
+.combat-identity .combat-samples {
+  grid-column: 1/-1;
+  gap: 3px 9px;
+}
+.combat-samples span {
+  white-space: nowrap;
+}
 .combat-frame {
-  flex: 1;
   min-width: 0;
-  border: 1px solid color-mix(in srgb, var(--combat-color) 74%, #424942);
-  padding: 9px 14px 12px;
-  background: linear-gradient(#1e2927, #111918 80%);
-  outline: 1px solid #ffffff0a;
-  outline-offset: -4px;
   overflow-wrap: anywhere;
 }
-
-.combat-card[data-opacity="glass"] .combat-frame {
-  background: linear-gradient(#1e2927ec, #111918e0);
+.combat-card:not([data-variant='desktop']) .combat-frame {
+  background: #121212;
+  border: 1px solid var(--combat-line);
+  border-radius: 9px;
+  padding: 10px 13px;
+  box-shadow: 0 2px 12px #0003;
 }
-
-.combat-card[data-opacity="clear"] .combat-frame {
-  background: #101b19bc;
+.combat-card[data-opacity='glass'] .combat-frame {
+  background: #101010ed;
 }
-
-.combat-card[data-recommended] .combat-frame {
-  outline: 2px solid var(--combat-gold);
-  outline-offset: -6px;
+.combat-card[data-opacity='clear'] .combat-frame {
+  background: #080808c9;
 }
-
+.combat-card:not([data-variant='desktop'])[data-recommended] .combat-frame {
+  border-color: var(--combat-blue);
+  box-shadow:
+    inset 0 0 0 1px var(--combat-blue),
+    0 2px 12px #0004;
+}
 .combat-metrics {
-  display: flex;
-  align-items: center;
   justify-content: space-between;
-  gap: 4px 8px;
-  flex-wrap: wrap;
+  font-size: 13px;
+  gap: 4px 7px;
 }
-
 .combat-metrics span {
   white-space: nowrap;
 }
-
-.combat-metrics b, .combat-reason b, .combat-subhead b, .combat-metrics strong {
+.combat-metrics b,
+.combat-reason b,
+.combat-subhead b,
+.combat-metrics strong {
   color: var(--combat-ink);
 }
-
-.combat-metrics b, .combat-metrics strong {
-  font: bold 1.2em/1.2 Georgia, Cambria, "Times New Roman", serif;
-}
-
+.combat-metrics b,
 .combat-metrics strong {
-  font-size: 2.35em;
+  font-size: 1.17em;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.02em;
 }
-
+.combat-metrics strong {
+  font-size: 2.05em;
+  letter-spacing: -0.05em;
+}
 .combat-card[data-recommended] strong {
-  color: var(--combat-gold);
+  color: var(--combat-blue);
 }
-
 .combat-subhead {
-  font-size: 0.9em;
+  font-size: 12px;
   gap: 2px 8px;
-  margin-bottom: 3px;
+  margin-bottom: 4px;
 }
-
 .combat-subhead b {
   font-size: 1.15em;
-  color: var(--combat-color);
 }
-
 .combat-subhead .combat-samples {
   margin-left: auto;
 }
-
 .combat-reason {
-  border-top: 1px solid #b9c9bd30;
-  padding-top: 8px;
-  margin-top: 6px;
-  color: #e4e6df;
+  border-top: 1px solid var(--combat-line);
+  padding-top: 9px;
+  margin-top: 8px;
+  color: var(--combat-ink);
+  font-size: 13px;
+  line-height: 1.55;
 }
-
 .combat-reason b {
   white-space: nowrap;
 }
-
 .combat-reason > span {
   margin-right: 5px;
 }
-
-.combat-best, .combat-positive {
-  border-radius: 3px;
-  padding: 1px 4px;
+.combat-best,
+.combat-positive,
+.combat-risk,
+.combat-caution {
+  border-radius: 5px;
+  padding: 2px 6px;
+  font-size: 12px;
   font-weight: 600;
   text-shadow: none;
+  background: color-mix(in srgb, currentColor 10%, transparent);
 }
-
 .combat-best {
-  background: #efc05c21;
-  color: var(--combat-gold);
+  background: #0068d7;
+  color: #fff;
 }
-
 .combat-positive {
-  background: #7acb7f20;
-  color: #acdfa3;
+  color: var(--combat-positive);
 }
-
 .combat-risk {
-  color: #ffafa2;
+  color: var(--combat-risk);
 }
-
 .combat-caution {
-  color: #ffd88c;
+  color: var(--combat-warn);
 }
-
 .combat-detail {
-  font-size: 0.92em;
-  margin-top: 4px;
+  font-size: 13px;
+  margin-top: 5px;
 }
-
-@container combat (max-width: 580px) {
-  .combat-identity {
-    width: 32%;
-    gap: 6px;
+@media (max-width: 1130px), (max-height: 750px) {
+  .combat-card[data-variant='desktop'] {
+    padding: 12px;
+    gap: 12px;
   }
+  .combat-identity {
+    gap: 5px 10px;
+  }
+}
+@container combat (max-width:585px) {
   .combat-identity .combat-samples {
     font-size: 11px;
     gap: 4px;
   }
   .combat-identity .combat-icon {
-    width: 32px;
-  }
-  .combat-frame {
-    padding: 9px 11px;
+    width: 37px;
     font-size: 13px;
   }
-}
-
-@container combat (max-width: 430px) {
-  .combat-identity {
-    width: 100%;
-    gap: 8px;
-    font-size: 11px;
-  }
-  .combat-identity > div {
-    display: grid;
-    grid-template-columns: auto auto;
-    align-items: center;
-    column-gap: 10px;
-  }
-  .combat-identity .combat-kind {
-    margin: 0;
-  }
-  .combat-identity .combat-samples {
-    grid-column: 1 / -1;
-  }
-  .combat-identity b {
-    font-size: 14px;
-  }
-  .combat-frame {
+  .combat-metrics {
     font-size: 12px;
   }
-  .combat-metrics strong {
-    font-size: 2em;
-  }
   .combat-reason {
-    margin-top: 4px;
-    padding-top: 5px;
+    font-size: 12px;
+    margin-top: 6px;
+    padding-top: 6px;
   }
-  [data-variant="hud"] .combat-subhead {
+}
+@container combat (max-width:430px) {
+  .combat-metrics strong {
+    font-size: 1.86em;
+  }
+  .combat-card:not([data-variant='desktop']) .combat-frame {
+    padding: 8px 10px;
+  }
+  .combat-subhead {
     font-size: 10.5px;
     column-gap: 5px;
   }
 }
-
-@container combat (min-width: 285px) and (max-width: 430px) {
-  [data-variant="hud"] .combat-frame {
-    font-size: 13px;
-  }
-}
-
-@container combat (max-width: 270px) {
-  .combat-frame {
-    font-size: 11px;
-    padding-inline: 8px;
-  }
+@container combat (max-width:300px) {
   .combat-metrics {
+    font-size: 11px;
     gap: 2px 4px;
   }
   .combat-metrics strong {
-    font-size: 1.7em;
+    font-size: 1.65em;
+  }
+  .combat-reason {
+    font-size: 11px;
+  }
+}
+@container desk-choice (max-width:485px) {
+  .desk-score .combat-card[data-variant='desktop'] {
+    grid-template-columns: 1fr;
   }
 }

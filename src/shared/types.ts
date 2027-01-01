@@ -256,6 +256,7 @@ export interface PublicSourceStatus {
   weight: number
   details: number
   heroRates?: Record<string, number>
+  heroSamples?: Record<string, number>
   detailHeroes?: string[]
 }
 export interface DatasetMetadata {

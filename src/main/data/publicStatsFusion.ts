@@ -42,6 +42,9 @@ export function sourceStatus(
     heroRates: Object.fromEntries(
       Object.entries(feed.heroes).map(([id, sample]) => [id, sample[1]])
     ),
+    heroSamples: Object.fromEntries(
+      Object.entries(feed.heroes).map(([id, sample]) => [id, sample[0]])
+    ),
     detailHeroes: provider === 'aramkit' ? details : undefined
   }
 }

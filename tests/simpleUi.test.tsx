@@ -102,7 +102,7 @@ describe('simple workspace', () => {
         }}
       />
     )
-    for (const label of ['低样本', '避坑', '机制冲突', '建议重随', '+2.4%'])
+    for (const label of ['低样本', '避坑', '机制冲突', '建议重随', '+2.4 个百分点'])
       expect(card).toContain(label)
     expect(card).not.toContain('爽局质变')
     const detailed = renderToStaticMarkup(

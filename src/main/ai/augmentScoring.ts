@@ -107,6 +107,7 @@ export function evaluateSituationalAugments(
               wins: stat.wins,
               observedWinRate: stat.rawWinRate,
               smoothedWinRate: stat.smoothedWinRate,
+              heroWinRate: guide.hero.smoothedWinRate,
               deltaFromHero: stat.deltaWinRate,
               lowSample: stat.lowSample
             }

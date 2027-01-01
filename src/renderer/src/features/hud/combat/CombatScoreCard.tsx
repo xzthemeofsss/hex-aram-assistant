@@ -7,7 +7,7 @@ import type {
   OverlayOpacityMode,
   SituationalAugmentEval
 } from '@shared/types'
-import { combatScore, combatStatistics } from './combatScore'
+import { combatRates, combatScore, combatStatistics } from './combatScore'
 import './combatScore.css'
 
 const RARITY: Record<AugmentRarity, string> = { prismatic: '棱彩', gold: '黄金', silver: '白银' }
@@ -30,9 +30,15 @@ function CombatIcon({ meta }: { meta: AugmentMeta }) {
   return (
     <span className="combat-icon" data-rarity={meta.rarity} aria-hidden="true">
       {meta.iconUrl && failedIcon !== meta.iconUrl ? (
-        <img src={meta.iconUrl} alt="" onError={() => setFailedIcon(meta.iconUrl)} />
+        <img
+          width={40}
+          height={40}
+          src={meta.iconUrl}
+          alt=""
+          onError={() => setFailedIcon(meta.iconUrl)}
+        />
       ) : (
-        meta.name.slice(0, 1)
+        meta.name.slice(0, 2)
       )}
     </span>
   )
@@ -105,17 +111,7 @@ export function CombatScoreCard(props: CombatScoreCardProps) {
   const hud = variant === 'hud'
   const stats = combatStatistics(ev)
   const score = combatScore(ev)
-  const rate =
-    stats &&
-    Number.isFinite(stats.observedWinRate) &&
-    stats.observedWinRate >= 0 &&
-    stats.observedWinRate <= 1
-      ? (stats.observedWinRate * 100).toFixed(1) + '%'
-      : '—'
-  const delta =
-    stats && Number.isFinite(stats.deltaFromHero)
-      ? Number((stats.deltaFromHero * 100).toFixed(1))
-      : null
+  const rates = combatRates(ev)
   const rank = stats && ev.rarityRank
   const validRank =
     rank &&
@@ -138,11 +134,8 @@ export function CombatScoreCard(props: CombatScoreCardProps) {
       {stats
         ? `${hud && stats.games >= 10000 ? (stats.games / 10000).toFixed(1) + '万' : stats.games.toLocaleString('zh-CN')} 场`
         : '暂无样本'}
-      {delta !== null && (
-        <span title="单卡平滑胜率与英雄基础胜率之差">
-          较英雄 {delta >= 0 ? '+' : ''}
-          {delta.toFixed(1)}%
-        </span>
+      {rates && (
+        <span title="校准胜率与英雄胜率之差，单位为百分点">较英雄 {rates.delta} 个百分点</span>
       )}
     </span>
   )
@@ -176,7 +169,10 @@ export function CombatScoreCard(props: CombatScoreCardProps) {
           </div>
         )}
         <div className="combat-metrics">
-          <span title="本地评分 0 到 100 分，按本轮、英雄、已选海克斯和阵容综合排序">
+          <span
+            className="combat-points"
+            title="本地评分 0 到 100 分，按本轮、英雄、已选海克斯和阵容综合排序"
+          >
             评分 <strong>{score === null ? '—' : score.toFixed(1)}</strong>
           </span>
           <span title="按本英雄同品阶单卡平滑胜率排名">
@@ -189,8 +185,8 @@ export function CombatScoreCard(props: CombatScoreCardProps) {
               '—'
             )}
           </span>
-          <span title="本英雄单卡观测胜率">
-            胜率 <b>{rate}</b>
+          <span title="本英雄单卡校准胜率">
+            {hud ? '胜率' : '校准胜率'} <b>{rates?.winRate ?? '—'}</b>
           </span>
         </div>
         <div className="combat-reason">

@@ -23,7 +23,7 @@ export function useAssessment(
   const args = JSON.stringify([picked, offered])
   useEffect(() => {
     let active = true
-    setResult(null)
+    // Keep matching rows mounted during a catalog refresh. The key below hides stale selections.
     setError(false)
     if (heroId) {
       const [chosen, cards] = JSON.parse(args) as [string[], string[]]
@@ -45,7 +45,9 @@ export function useAssessment(
   }, [heroId, args, revision])
   return {
     result:
-      result?.heroId === heroId && JSON.stringify([result.picked, result.offered]) === args
+      !error &&
+      result?.heroId === heroId &&
+      JSON.stringify([result.picked, result.offered]) === args
         ? result
         : null,
     error

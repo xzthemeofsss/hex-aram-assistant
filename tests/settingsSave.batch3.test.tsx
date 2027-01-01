@@ -485,9 +485,10 @@ it.each(['compact', 'detailed'] as const)(
       expect(markup).toContain('data-variant="hud"')
       expect(markup).toContain('data-opacity="' + overlayOpacity + '"')
       expect(markup).toContain('珠光护手')
-      expect(markup).toContain('+2.4%')
+      expect(markup).toContain('+2.4 个百分点')
       expect(markup).toContain('56.8')
-      expect(markup).toContain('54.8%')
+      expect(markup).toContain('54.4%')
+      expect(markup).not.toContain('54.8%')
       expect(markup.includes(PREVIEW_CANDIDATE.situationReasons[0])).toBe(hudDensity === 'detailed')
     }
   }

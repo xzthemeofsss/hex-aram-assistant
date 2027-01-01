@@ -3,7 +3,11 @@ import {
   ArrowUpCircle,
   Copy,
   Eye,
-  Hexagon,
+  ChartNoAxesColumn,
+  History,
+  Layers,
+  Settings2,
+  Swords,
   Minus,
   Moon,
   RefreshCw,
@@ -18,11 +22,11 @@ import { modeRestriction } from '@shared/gameMode'
 import type { MainViewTab } from '@shared/types'
 
 const sections = [
-  ['heroes', '推荐'],
-  ['data', '数据'],
-  ['history', '历史'],
-  ['match', '对局'],
-  ['settings', '设置']
+  ['heroes', '推荐', Layers],
+  ['data', '数据', ChartNoAxesColumn],
+  ['history', '历史', History],
+  ['match', '对局', Swords],
+  ['settings', '设置', Settings2]
 ] as const
 const scenes = [
   ['champ-select', '选人推荐'],
@@ -48,29 +52,23 @@ export function DeskTitle({
   onTheme
 }: SimulatorBarProps & { isMaximized: boolean; updateLabel: string }) {
   const [open, setOpen] = useState(false)
+  const calibration = useRef<HTMLButtonElement>(null)
   const pop = useRef<HTMLDivElement>(null)
   const active: MainViewTab =
     mainView === 'quick' ? 'heroes' : mainView === 'augments' ? 'data' : mainView
   const mode = gameState.connectionMode
-  const online = mode !== 'disconnected' || gameState.lcuClientConnected
   const warning = modeRestriction(gameState)
-  const label =
-    mode === 'simulator'
-      ? '浮窗校准'
-      : mode === 'lcu-champ-select'
-        ? '选人中'
-        : mode === 'live-in-game'
-          ? '对局中'
-          : online
-            ? '已连接'
-            : '未连接'
+  const shortcut = commandShortcut.replace('CommandOrControl', 'Ctrl')
   useEffect(() => {
     if (!open) return
     const close = (e: MouseEvent) => {
       if (!pop.current?.contains(e.target as Node)) setOpen(false)
     }
     const esc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false)
+      if (e.key === 'Escape') {
+        setOpen(false)
+        calibration.current?.focus()
+      }
     }
     document.addEventListener('mousedown', close)
     document.addEventListener('keydown', esc)
@@ -89,18 +87,22 @@ export function DeskTitle({
         }}
       >
         <div className="desk-logo">
-          <Hexagon size={21} strokeWidth={2.5} />
-          HexBuddy<span data-online={online && !warning}>{label}</span>
+          <svg width="26" height="28" viewBox="0 0 26 28" fill="none" aria-hidden="true">
+            <path fill="currentColor" d="M13 0 25 7v14l-12 7-12-7V7z" />
+            <path stroke="var(--card)" strokeWidth="3" d="M8.5 7v14M17.5 7v14M8 14h10" />
+          </svg>
+          <span translate="no">HexBuddy</span>
+          <small>对局版</small>
         </div>
         <nav className="app-no-drag" aria-label="主导航">
-          {sections.map(([view, text], i) => (
+          {sections.map(([view, text, Icon]) => (
             <button
               key={view}
               type="button"
               aria-current={active === view ? 'page' : undefined}
               onClick={() => onChangeMainView(view)}
             >
-              <b>0{i + 1}</b>
+              <Icon size={16} aria-hidden="true" />
               {text}
             </button>
           ))}
@@ -130,28 +132,22 @@ export function DeskTitle({
         </div>
       </div>
       <div className="app-titlebar desk-tools">
-        <strong role="status" title={warning ?? undefined}>
-          {warning ||
-            (mode === 'disconnected'
-              ? online
-                ? '客户端已连接，等待选人'
-                : '客户端未连接'
-              : mode === 'simulator'
-                ? '浮窗校准中'
-                : mode === 'lcu-champ-select'
-                  ? '英雄选择'
-                  : '对局进行中')}
-        </strong>
+        <button
+          type="button"
+          className="titlebar-search app-no-drag"
+          onClick={onOpenCommandPalette}
+          title={'全局速查 · ' + shortcut}
+        >
+          <Search aria-hidden="true" />
+          <span>搜索英雄、海克斯、装备…</span>
+          {shortcut && <kbd>{shortcut}</kbd>}
+        </button>
+        {warning && (
+          <strong role="status" title={warning}>
+            {warning}
+          </strong>
+        )}
         <div className="app-no-drag">
-          <button
-            type="button"
-            className="titlebar-search"
-            onClick={onOpenCommandPalette}
-            title={'全局速查 · ' + commandShortcut}
-          >
-            <Search />
-            速查
-          </button>
           {onRefreshChampSelectHud && mode !== 'live-in-game' && (
             <button
               onClick={onRefreshChampSelectHud}
@@ -160,7 +156,7 @@ export function DeskTitle({
               title="重新读取选人信息"
             >
               <RefreshCw className={champSelectRefreshBusy ? 'animate-spin' : ''} />
-              <span className="titlebar-action-label">刷新 HUD</span>
+              <span className="titlebar-action-label">刷新</span>
             </button>
           )}
           {updateLabel && (
@@ -171,7 +167,12 @@ export function DeskTitle({
           )}
           {onLaunchSimDemo && (
             <div className="relative" ref={pop}>
-              <button onClick={() => setOpen(!open)} aria-expanded={open} aria-label="HUD 位置校准">
+              <button
+                ref={calibration}
+                onClick={() => setOpen(!open)}
+                aria-expanded={open}
+                aria-label="HUD 位置校准"
+              >
                 <ScanEye />
                 位置校准
               </button>

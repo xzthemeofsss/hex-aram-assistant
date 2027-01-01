@@ -15,6 +15,29 @@ export function combatStatistics(ev: SituationalAugmentEval) {
   return stats
 }
 
+function validRate(rate: number | undefined): rate is number {
+  return rate !== undefined && Number.isFinite(rate) && rate >= 0 && rate <= 1
+}
+
+// Subtract the two visible percentages, leaving engine precision and ranking untouched.
+export function combatRates(ev: SituationalAugmentEval) {
+  const stats = combatStatistics(ev)
+  if (!stats || !validRate(stats.smoothedWinRate) || !Number.isFinite(stats.deltaFromHero))
+    return null
+  const winRate = (stats.smoothedWinRate * 100).toFixed(1)
+  const delta = validRate(stats.heroWinRate)
+    ? Number(winRate) - Number((stats.heroWinRate * 100).toFixed(1))
+    : stats.deltaFromHero * 100
+  const points = Number(delta.toFixed(1))
+  return {
+    winRate: winRate + '%',
+    delta: (points >= 0 ? '+' : '') + points.toFixed(1),
+    observed: validRate(stats.observedWinRate)
+      ? (stats.observedWinRate * 100).toFixed(1) + '%'
+      : null
+  }
+}
+
 // Show the engine's situational points on a bounded scale, without re-ranking the offer.
 export function combatScore(ev: SituationalAugmentEval): number | null {
   if (!combatStatistics(ev) || !Number.isFinite(ev.rankingScore)) return null

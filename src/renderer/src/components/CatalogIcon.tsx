@@ -4,15 +4,18 @@ interface CatalogIconProps {
   src?: string
   name: string
   decorative?: boolean
+  fallback?: string
 }
 
 // A missing CDN image must occupy exactly the same slot as a loaded icon.
-export function CatalogIcon({ src, name, decorative = true }: CatalogIconProps) {
+export function CatalogIcon({ src, name, decorative = true, fallback }: CatalogIconProps) {
   const [failedUrl, setFailedUrl] = useState<string>()
   return src && failedUrl !== src ? (
     <img
       className="catalog-icon"
       loading="lazy"
+      width={32}
+      height={32}
       src={src}
       alt={decorative ? '' : name}
       onError={() => setFailedUrl(src)}
@@ -25,7 +28,7 @@ export function CatalogIcon({ src, name, decorative = true }: CatalogIconProps) 
       aria-label={decorative ? undefined : name}
       title={name}
     >
-      {name.slice(0, 1)}
+      {fallback || name.slice(0, 1)}
     </i>
   )
 }

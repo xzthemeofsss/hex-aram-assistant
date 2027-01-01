@@ -225,6 +225,7 @@ export interface SituationalAugmentEval {
     wins: number
     observedWinRate: number
     smoothedWinRate: number
+    heroWinRate?: number
     deltaFromHero: number
     lowSample: boolean
   } | null

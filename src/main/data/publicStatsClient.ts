@@ -22,6 +22,8 @@ import {
 const KIT = 'https://data.aramkit.cn/'
 const MAYHEM = 'https://mayhemstats.com/data/files/'
 const HOUR = 3600000
+const IDLE_INTERVAL = 60_000
+const IDLE_LIMIT = 4
 const CACHE_LIMIT = 10 * 1024 * 1024
 interface Options {
   directory: string
@@ -40,6 +42,8 @@ export class PublicStatsClient {
   private pending?: ReturnType<typeof setTimeout>
   private scheduledFor = ''
   private selected = ''
+  private recent: string[] = []
+  private idleRequests = 0
   private nextDetail = 0
   private missed = new Map<string, number>()
   private states = ''
@@ -75,6 +79,9 @@ export class PublicStatsClient {
     this.suspend()
     this.base = undefined
     this.feeds = {}
+    this.recent = []
+    this.selected = ''
+    this.idleRequests = 0
     this.failed.clear()
     this.missed.clear()
     this.retryAt = { aramkit: 0, mayhem: 0 }
@@ -93,6 +100,7 @@ export class PublicStatsClient {
       return
     this.suspend()
     this.feeds = {}
+    this.idleRequests = 0
     this.failed.clear()
     this.missed.clear()
     this.retryAt = { aramkit: 0, mayhem: 0 }
@@ -210,7 +218,10 @@ export class PublicStatsClient {
             if (!allowed()) return
             this.failed.delete(id)
             this.retryAt[id] = Date.now() + 60_000
-            if (id === 'aramkit' && next.path !== prior?.path) this.missed.clear()
+            if (id === 'aramkit' && next.path !== prior?.path) {
+              this.missed.clear()
+              this.idleRequests = 0
+            }
             changed = true
           } catch {
             if (!allowed()) return
@@ -230,52 +241,72 @@ export class PublicStatsClient {
     return run
   }
 
-  // Debounce quick browsing. Only the current hero's immutable file is requested.
+  // Keep recent selections in memory only. The foreground request always takes precedence.
   selectHero(heroId: string) {
     if (!/^[1-9]\d{0,6}$/.test(heroId) || !this.base?.heroes[heroId]) return
+    if (this.selected && this.selected !== heroId)
+      this.recent = [this.selected, ...this.recent.filter((id) => id !== this.selected)].slice(0, 3)
     this.selected = heroId
     this.scheduleDetail(false)
   }
+  private idleHero(base: SeedBundle, feed: Feed) {
+    if (this.idleRequests >= IDLE_LIMIT || !this.options.preferences().autoSyncDataOnBoot) return
+    const favorites = this.options.preferences().favoriteHeroIds ?? []
+    const popular = Object.values(base.heroes)
+      .sort((a, b) => b.pickRate - a.pickRate)
+      .slice(0, 2)
+      .map((h) => h.id)
+    return [...favorites, ...this.recent, ...popular].find(
+      (id) =>
+        /^[1-9]\d{0,6}$/.test(id) &&
+        base.heroes[id] &&
+        feed.heroes[id] &&
+        !feed.details[id] &&
+        (this.missed.get(id) ?? 0) <= Date.now()
+    )
+  }
   private scheduleDetail(manual: boolean) {
-    // Repeated lobby ticks must not restart the same debounce period indefinitely.
-    if (this.selected && this.scheduledFor === this.selected && !manual) return
-    clearTimeout(this.pending)
-    this.scheduledFor = ''
-    const id = this.selected,
+    const base = this.base,
       feed = this.feeds.aramkit
     if (
-      !this.base ||
+      !base ||
       !feed?.path ||
-      !id ||
-      feed.details[id] ||
-      !feed.heroes[id] ||
       !this.enabled('aramkit') ||
       !this.options.canSync() ||
       (!manual && !this.options.preferences().autoSyncDataOnBoot) ||
-      (this.missed.get(id) ?? 0) > Date.now()
+      !sourceStatus('aramkit', base, feed, true, false).weight
     )
       return
+    const selected = this.selected
+    const idle =
+      !selected ||
+      !!feed.details[selected] ||
+      !feed.heroes[selected] ||
+      (this.missed.get(selected) ?? 0) > Date.now()
+    const id = idle ? this.idleHero(base, feed) : selected
+    const key = (idle ? 'idle:' : 'current:') + id
+    if (this.scheduledFor === key && !manual) return
+    clearTimeout(this.pending)
+    this.scheduledFor = ''
+    if (!id) return
     const signal = this.controller.signal
-    this.scheduledFor = id
+    this.scheduledFor = key
     this.pending = setTimeout(
       () => {
         this.scheduledFor = ''
         void this.queue(async () => {
-          if (this.feeds.aramkit !== feed) {
-            if (!signal.aborted && this.selected === id) this.scheduleDetail(manual)
-            return
-          }
           const allowed = () =>
             !signal.aborted &&
             this.options.canSync() &&
             this.enabled('aramkit') &&
-            this.selected === id &&
+            this.selected === selected &&
             this.feeds.aramkit === feed &&
-            (manual || this.options.preferences().autoSyncDataOnBoot)
+            (this.options.preferences().autoSyncDataOnBoot || (manual && !idle))
           if (
             (this.missed.get(id) ?? 0) > Date.now() ||
             !allowed() ||
             !this.base ||
+            (idle && this.idleHero(this.base, feed) !== id) ||
             !sourceStatus('aramkit', this.base, feed, true, false).weight
           )
             return
@@ -284,6 +315,7 @@ export class PublicStatsClient {
             return
           }
           this.nextDetail = Date.now() + 4000
+          if (idle) this.idleRequests++
           try {
             const raw = await this.read(
               KIT + feed.path + '/stats/all/champion-details/' + id + '.json',
@@ -302,9 +334,13 @@ export class PublicStatsClient {
           } catch {
             if (allowed()) this.missed.set(id, Date.now() + 15 * 60_000)
           }
-        }).catch(() => {})
+        })
+          .finally(() => {
+            if (!signal.aborted && !this.scheduledFor) this.scheduleDetail(false)
+          })
+          .catch(() => {})
       },
-      Math.max(700, this.nextDetail - Date.now())
+      Math.max(idle ? IDLE_INTERVAL : 700, this.nextDetail - Date.now())
     )
     this.pending.unref?.()
   }

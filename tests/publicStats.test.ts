@@ -267,6 +267,78 @@ describe('公开统计来源', () => {
     expect(s.get().meta.publicSources?.aramkit.state).toBe('outdated')
     expect(s.get().heroes).toEqual(base.heroes)
   })
+  it('空闲时优先预载收藏，选中的英雄插队，达到上限后停止且重启复用缓存', async () => {
+    const s = scenario()
+    s.prefs.enableMayhemStats = false
+    const ids = ['157', '99', '22', '11', '41', '4', '13', '40']
+    const full = { ...base, heroes: Object.fromEntries(ids.map((id) => [id, seed.heroes[id]])) }
+    const rows = ids.map((id) => ({ id: Number(id), sampleCount: 1250, winRate: 0.5 }))
+    const requested: string[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('rankings.json')) return Response.json({ rows })
+        const stats = rows.find((r) => url.endsWith('champion-details/' + r.id + '.json'))
+        if (!stats) return Response.json(fixture(url))
+        requested.push(String(stats.id))
+        return Response.json({ ...hero, champion: { id: stats.id, stats } })
+      })
+    )
+    s.prefs.favoriteHeroIds = ['99', '22', '11', '41', '4', '13']
+    await s.c.applyBase(full)
+    s.allow()
+    await s.c.refresh()
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(requested).toEqual([])
+    s.c.selectHero('157')
+    await vi.advanceTimersByTimeAsync(700)
+    await vi.waitFor(() => expect(s.get().meta.publicSources?.aramkit.details).toBe(1))
+    expect(requested).toEqual(['157'])
+    await vi.advanceTimersByTimeAsync(59_000)
+    expect(requested).toHaveLength(1)
+    for (let i = 2; i <= 5; i++) {
+      await vi.advanceTimersByTimeAsync(i === 2 ? 1000 : 60_000)
+      await vi.waitFor(() => expect(s.get().meta.publicSources?.aramkit.details).toBe(i))
+    }
+    await vi.advanceTimersByTimeAsync(300_000)
+    expect(requested).toEqual(['157', '99', '22', '11', '41'])
+    const offline = scenario()
+    await offline.c.applyBase(full)
+    expect(offline.get().meta.publicSources?.aramkit.details).toBe(5)
+    expect(offline.get().meta.publicSources?.aramkit.heroSamples?.['99']).toBe(1250)
+    expect(requested).toHaveLength(5)
+  })
+
+  it('空闲预载遵守自动同步、来源开关与选人暂停，手动同步不批量预载', async () => {
+    const s = scenario()
+    const request = vi.fn(async (url: string) => Response.json(fixture(url)))
+    vi.stubGlobal('fetch', request)
+    s.prefs.autoSyncDataOnBoot = false
+    s.prefs.favoriteHeroIds = ['157']
+    await s.c.applyBase(base)
+    s.allow()
+    await s.c.refresh('manual')
+    await vi.advanceTimersByTimeAsync(120_000)
+    expect(request).toHaveBeenCalledTimes(4)
+    s.prefs.autoSyncDataOnBoot = true
+    await s.c.refresh()
+    await vi.advanceTimersByTimeAsync(30000)
+    s.allow(false)
+    s.c.suspend()
+    await vi.advanceTimersByTimeAsync(120_000)
+    expect(request).toHaveBeenCalledTimes(4)
+    s.allow()
+    await s.c.refresh()
+    s.prefs.enableAramKit = false
+    await vi.advanceTimersByTimeAsync(120_000)
+    expect(request).toHaveBeenCalledTimes(4)
+    s.prefs.enableAramKit = true
+    await s.c.refresh()
+    await vi.advanceTimersByTimeAsync(60000)
+    await vi.waitFor(() => expect(s.get().meta.publicSources?.aramkit.details).toBe(1))
+    expect(request).toHaveBeenCalledTimes(5)
+  })
+
   it('进入对局会丢弃在途响应，不写缓存也不触发后续请求', async () => {
     const s = scenario()
     const client = new PublicStatsClient(s.options, s.options.onUpdated)

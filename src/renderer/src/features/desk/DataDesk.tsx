@@ -1,3 +1,4 @@
+import { byHeroWinRate } from '@/heroOrder'
 import { SourceDrawer, HeroSources } from './SourcePanel'
 import { CatalogIcon } from '@/components/CatalogIcon'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -21,7 +22,7 @@ import type {
 import type { DeskRanking } from '@shared/desk'
 import { formatDataTimestamp } from '@shared/dataPresentation'
 import { matchesSearchQuery } from '@shared/pinyin'
-import { combatScore } from '../hud/combat/combatScore'
+import { combatRates, combatScore } from '../hud/combat/combatScore'
 import { count, diff, pct, quality, tier, useAssessment } from './analysis'
 
 const chinaTime = new Intl.DateTimeFormat('zh-CN', {
@@ -86,21 +87,20 @@ function Drawer({
     return () => {
       active = false
     }
-  }, [row.id, isHero])
+  }, [row.id, isHero, augments])
   const best = isHero
     ? result?.candidates.slice(0, 5).map((ev) => ({
         target: augments[ev.augmentId],
         score: combatScore(ev),
         games: ev.statistics?.games ?? 0,
-        winRate: ev.statistics?.observedWinRate,
-        delta: ev.statistics?.deltaFromHero
+        ...combatRates(ev)
       }))
     : reverse?.bestHeroes.slice(0, 5).map((hero) => ({
         target: heroes[hero.heroId],
         score: null,
         games: hero.games,
-        winRate: hero.smoothedWinRate,
-        delta: hero.deltaWinRate
+        winRate: pct(hero.smoothedWinRate),
+        delta: diff(hero.deltaWinRate)
       }))
   return (
     <dialog
@@ -132,33 +132,6 @@ function Drawer({
             </div>
           ))}
         </dl>
-        {isHero && <HeroSources meta={meta} id={row.id} />}
-        <section>
-          <b>如何理解这条数据</b>
-          <p>
-            {isHero
-              ? '选取率 ' + pct(row.share) + '，档位来自本地英雄梯度。'
-              : '覆盖 ' + row.heroCount + ' 位英雄，按各英雄样本量加权对比基础胜率。'}
-            基础包为 {meta.patch}，快照时间为 {formatDataTimestamp(meta.snapshotAt)}。
-            {meta.cnSnapshot && (
-              <>
-                已合并同补丁国服统计，生成于 {formatDataTimestamp(meta.cnSnapshot.generatedAt)}。
-                {meta.cnSnapshot.since && (
-                  <>
-                    自 {formatDataTimestamp(meta.cnSnapshot.since)} 起新增{' '}
-                    {count(meta.cnSnapshot.added ?? 0)} 场，已包含在国服总数内。
-                  </>
-                )}
-                {meta.cnSnapshot.boosted && (
-                  <>
-                    同项国服样本满 30 条才调整权重。区间内新增满 20
-                    条时参考增量胜率，额外调整合计不超过 2 个百分点。
-                  </>
-                )}
-              </>
-            )}
-          </p>
-        </section>
         <section>
           <div className="desk-line">
             <b>{isHero ? '推荐海克斯' : '适配英雄'}</b>
@@ -166,7 +139,7 @@ function Drawer({
           </div>
           <p>
             {isHero
-              ? '按首轮本地评分排序，增益为平滑胜率与英雄基准之差。'
+              ? '按首轮评分排序，显示校准胜率及相对英雄的差值。'
               : '按搭配表现排序，显示平滑胜率。'}
           </p>
           {best?.map(
@@ -198,8 +171,8 @@ function Drawer({
                       {games < 3000 ? ' · 样本偏少' : ''}
                     </small>
                     <div className="desk-stats">
-                      <span>胜率 {winRate === undefined ? '—' : pct(winRate)}</span>
-                      <span>增益 {delta === undefined ? '—' : diff(delta)}</span>
+                      <span>胜率 {winRate ?? '—'}</span>
+                      <span>{delta === undefined ? '—' : delta + ' 个百分点'}</span>
                       <span>样本 {count(games)}</span>
                     </div>
                   </div>
@@ -210,6 +183,33 @@ function Drawer({
             <p>{error || reverse === null || best ? '暂无有效搭配数据' : '正在读取搭配…'}</p>
           )}
         </section>
+        {isHero && <HeroSources meta={meta} id={row.id} />}
+        <details className="desk-notes">
+          <summary>统计口径与更新时间</summary>
+          <p>
+            {isHero
+              ? '选取率 ' + pct(row.share) + '，档位来自本地英雄梯度。'
+              : '覆盖 ' + row.heroCount + ' 位英雄，按各英雄样本量加权对比基础胜率。'}
+            基础包为 {meta.patch}，快照时间为 {formatDataTimestamp(meta.snapshotAt)}。
+            {meta.cnSnapshot && (
+              <>
+                已合并同补丁国服统计，生成于 {formatDataTimestamp(meta.cnSnapshot.generatedAt)}。
+                {meta.cnSnapshot.since && (
+                  <>
+                    自 {formatDataTimestamp(meta.cnSnapshot.since)} 起新增{' '}
+                    {count(meta.cnSnapshot.added ?? 0)} 场，已包含在国服总数内。
+                  </>
+                )}
+                {meta.cnSnapshot.boosted && (
+                  <>
+                    同项国服样本满 30 条才调整权重。区间内新增满 20
+                    条时参考增量胜率，额外调整合计不超过 2 个百分点。
+                  </>
+                )}
+              </>
+            )}
+          </p>
+        </details>
         <button
           className="desk-action w-full"
           onClick={() => {
@@ -236,19 +236,22 @@ export function DataDesk(props: CatalogProps) {
   const [ascending, setAscending] = useState(false)
   const [query, setQuery] = useState('')
   const [stats, setStats] = useState<DeskRanking[] | null>()
-  const [focus, setFocus] = useState<Row | null>(null)
+  const [focusId, setFocusId] = useState<string | null>(null)
+  const [stale, setStale] = useState(false)
   const [reload, setReload] = useState(0)
   useEffect(() => {
     let active = true
-    setStats(undefined)
-    setFocus(null)
+    setStale(false)
     window.hexbuddy
       .getDeskRanking()
       .then((rows) => {
         if (active) setStats(rows)
       })
       .catch(() => {
-        if (active) setStats(null)
+        if (active) {
+          setStale(true)
+          setStats((previous) => previous ?? null)
+        }
       })
     return () => {
       active = false
@@ -270,7 +273,11 @@ export function DataDesk(props: CatalogProps) {
           .filter((r) => augments[r.id])
           .map((r) => ({ ...r, source: augments[r.id], level: quality[augments[r.id].rarity] }))
     return all
-      .sort((a, b) => (ascending ? 1 : -1) * (a[sort] - b[sort]) || b.games - a.games)
+      .sort((a, b) => {
+        if (sort === 'winRate' && !ascending && 'avatarUrl' in a.source && 'avatarUrl' in b.source)
+          return byHeroWinRate(a.source, b.source)
+        return (ascending ? 1 : -1) * (a[sort] - b[sort]) || b.games - a.games
+      })
       .map((r, i) => ({ ...r, rank: i + 1 }))
       .filter(
         ({ source: s }) =>
@@ -281,6 +288,10 @@ export function DataDesk(props: CatalogProps) {
           })
       )
   }, [heroes, augments, stats, heroesFirst, fav, favorites, query, sort, ascending])
+  const focus = focusId ? rows.find((row) => row.id === focusId) : undefined
+  useEffect(() => {
+    if (focusId && !focus) setFocusId(null)
+  }, [focus, focusId])
   const options: [CompareKey, string][] = [
     ['winRate', '胜率'],
     ['delta', heroesFirst ? '较基准' : '增益'],
@@ -340,7 +351,9 @@ export function DataDesk(props: CatalogProps) {
             <Search size={15} />
             <input
               type="search"
-              placeholder={'搜索' + name}
+              autoComplete="off"
+              name="catalog-search"
+              placeholder={'搜索' + name + '…'}
               aria-label={'搜索' + name}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -349,6 +362,7 @@ export function DataDesk(props: CatalogProps) {
           <label className="desk-sort">
             排序
             <select
+              name="catalog-order"
               aria-label="排序"
               value={sort}
               onChange={(e) => {
@@ -365,7 +379,7 @@ export function DataDesk(props: CatalogProps) {
           </label>
           <button className="desk-action" onClick={onSync} disabled={syncing}>
             <RefreshCw className={syncing ? 'animate-spin' : ''} />
-            {syncing ? '同步中' : '同步'}
+            {syncing ? '同步中…' : '同步'}
           </button>
         </div>
         <div className="desk-totals" aria-label="已加载的数据，时间为北京时间">
@@ -430,10 +444,10 @@ export function DataDesk(props: CatalogProps) {
             </thead>
             <tbody>
               {rows.map((row) => (
-                <tr key={row.id} onClick={() => setFocus(row)}>
+                <tr key={row.id} onClick={() => setFocusId(row.id)}>
                   <td>{String(row.rank).padStart(2, '0')}</td>
                   <td>
-                    <button onClick={() => setFocus(row)}>
+                    <button onClick={() => setFocusId(row.id)}>
                       <CatalogIcon
                         name={row.source.name}
                         src={'avatarUrl' in row.source ? row.source.avatarUrl : row.source.iconUrl}
@@ -474,8 +488,11 @@ export function DataDesk(props: CatalogProps) {
             </div>
           )}
         </div>
-        <div className="desk-table-foot">
+        <div className="desk-table-foot" aria-live="polite">
           <span>
+            {stale && !heroesFirst && stats && (
+              <button onClick={() => setReload(reload + 1)}>刷新失败，保留上次结果 · 重试</button>
+            )}{' '}
             已显示 {rows.length} 条 · {cn?.boosted && '近期加权 · '}
             {heroesFirst
               ? '较基准为胜率与 50% 的差值'
@@ -502,7 +519,7 @@ export function DataDesk(props: CatalogProps) {
           onClose={() => setSourcesOpen(false)}
         />
       )}
-      {focus && <Drawer {...props} row={focus} close={() => setFocus(null)} />}
+      {focus && <Drawer {...props} row={focus} close={() => setFocusId(null)} />}
     </main>
   )
 }

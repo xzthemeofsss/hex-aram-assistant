@@ -1,12 +1,13 @@
+import { byHeroWinRate } from '@/heroOrder'
 import { CatalogIcon } from '@/components/CatalogIcon'
 import { isIncompleteOffer } from '@shared/hudProjection'
-import { ChevronDown, ChevronRight, RotateCcw, Search, Star, X } from 'lucide-react'
+import { ChevronDown, ChevronRight, Plus, RotateCcw, Search, Star, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { AugmentMeta, GameLiveState, HeroDetailGuide, HeroMeta, ItemMeta } from '@shared/types'
 import { matchesSearchQuery } from '@shared/pinyin'
 import { modeRestriction } from '@shared/gameMode'
 import { CombatScoreCard, CombatPickedAugments } from '../hud/combat/CombatScoreCard'
-import { combatChoice } from '../hud/combat/combatScore'
+import { combatChoice, combatRates } from '../hud/combat/combatScore'
 import { hasActiveAugmentOffer } from '../hud/hudPresentation'
 import { count, pct, quality, tier, useAssessment, useLiveAnalysis } from './analysis'
 
@@ -25,6 +26,19 @@ interface Props {
   threshold: number
 }
 
+const itemLabels: Record<string, string> = {
+  灭世者的死亡之帽: '大帽',
+  兰德里的折磨: '面具',
+  法师之靴: '法穿',
+  中娅沙漏: '金身',
+  虚空之杖: '虚空',
+  无尽之刃: '无尽',
+  狂战士胫甲: '攻速'
+}
+function itemLabel(name: string) {
+  return itemLabels[name] ?? name.slice(0, 2)
+}
+
 export function ItemLine({ ids, items }: { ids: string[]; items: Record<string, ItemMeta> }) {
   return (
     <div className="desk-items">
@@ -36,7 +50,12 @@ export function ItemLine({ ids, items }: { ids: string[]; items: Record<string, 
             title={items[id].name + ' · ' + items[id].totalGold + ' 金币\n' + items[id].brief}
           >
             {i > 0 && <ChevronRight />}
-            <CatalogIcon src={items[id].iconUrl} name={items[id].name} decorative={false} />
+            <CatalogIcon
+              src={items[id].iconUrl}
+              name={items[id].name}
+              decorative={false}
+              fallback={itemLabel(items[id].name)}
+            />
           </span>
         ))}
     </div>
@@ -69,7 +88,7 @@ function Picker({
   }, [])
   const records =
     mode === 'hero'
-      ? Object.values(heroes).sort((a, b) => a.rank - b.rank)
+      ? Object.values(heroes).sort(byHeroWinRate)
       : Object.values(augments).filter((a) => available.has(a.id) && (!group || a.rarity === group))
   const filtered = records.filter(
     (r) =>
@@ -104,7 +123,9 @@ function Picker({
               type="search"
               aria-label={title + '搜索'}
               autoFocus
-              placeholder="输入名称或拼音"
+              name="hero-or-augment"
+              autoComplete="off"
+              placeholder="输入名称或拼音…"
               value={q}
               onChange={(e) => setQ(e.target.value)}
               onKeyDown={(e) => {
@@ -114,7 +135,12 @@ function Picker({
             />
           </label>
           {mode !== 'hero' && (
-            <select aria-label="筛选品质" value={group} onChange={(e) => setGroup(e.target.value)}>
+            <select
+              name="quality"
+              aria-label="筛选品质"
+              value={group}
+              onChange={(e) => setGroup(e.target.value)}
+            >
               <option value="">全部品质</option>
               {Object.entries(quality).map(([id, v]) => (
                 <option value={id} key={id}>
@@ -285,7 +311,11 @@ export function Recommendation({
           </p>
           {shoe && items[shoe] && (
             <div className="desk-shoe">
-              <CatalogIcon src={items[shoe].iconUrl} name={items[shoe].name} />
+              <CatalogIcon
+                src={items[shoe].iconUrl}
+                name={items[shoe].name}
+                fallback={itemLabel(items[shoe].name)}
+              />
               {items[shoe].name}
               <small>推荐鞋子</small>
             </div>
@@ -324,6 +354,9 @@ export function Recommendation({
                   ? '本局已选强化'
                   : '强化符文推荐'}
           </h2>
+          <span className="desk-mode" data-live={live}>
+            {live ? '跟随对局' : active ? '手动试搭' : '离线试搭'}
+          </span>
           {live ? (
             <button
               className="desk-action"
@@ -341,14 +374,16 @@ export function Recommendation({
                 disabled={picked.length === 3}
                 onClick={() => setTarget('picked')}
               >
-                ＋ 已选 {picked.length}/3
+                <Plus aria-hidden="true" />
+                已选 {picked.length}/3
               </button>
               <button
-                className="desk-action"
+                className="desk-action desk-primary"
                 disabled={offered.length === 4}
                 onClick={() => setTarget('offered')}
               >
-                ＋ 候选 {offered.length}/4
+                <Plus aria-hidden="true" />
+                候选 {offered.length}/4
               </button>
               <button className="desk-action" aria-label="重置试搭" onClick={reset}>
                 <RotateCcw />
@@ -358,7 +393,7 @@ export function Recommendation({
           )}
         </div>
         <div className="desk-line desk-filters">
-          <span>
+          <span role="status">
             {liveOffer
               ? '已识别 ' +
                 shown.length +
@@ -389,6 +424,7 @@ export function Recommendation({
           )}
           {shown.map((ev) => {
             const meta = augments[ev.augmentId]
+            const rates = combatRates(ev)
             if (!meta) return null
             return (
               <div className="desk-score" key={ev.augmentId}>
@@ -409,6 +445,13 @@ export function Recommendation({
                 {details === meta.id && (
                   <div className="desk-more">
                     <b>{meta.name}</b>　{meta.desc}
+                    {rates && (
+                      <div className="desk-rate-breakdown">
+                        校准胜率 {rates.winRate} · 英雄 {pct(hero.smoothedWinRate)} · 相差{' '}
+                        {rates.delta} 个百分点
+                        {rates.observed && <> · 观测胜率 {rates.observed}</>}
+                      </div>
+                    )}
                     <p>{ev.situationReasons.join(' · ')}</p>
                     <div className="desk-line">
                       <button onClick={() => onAugment(meta.id)}>查看搭配英雄</button>
@@ -458,7 +501,7 @@ export function Recommendation({
           )}
         </div>
         <div className="desk-foot">
-          <span>{live ? '本局数据' : '离线试搭'} · 点击评分卡查看理由</span>
+          <span>点击卡片查看评分理由和原始胜率</span>
           <button onClick={onQuick}>
             查看全部海克斯
             <ChevronDown size={14} />
