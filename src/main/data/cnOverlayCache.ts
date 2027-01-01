@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { join } from 'node:path'
 import { cnRecord, parseCnStatsOverlay } from '@shared/cnStatsSchema'
 import type { CnStatsOverlay } from '@shared/cnStatsTypes'
+import { MAX_WINDOW } from './cnRecent'
 
 export const CN_OVERLAY_MAX_BYTES = 8 * 1024 * 1024
 export type SnapshotSlot = 'legacy' | 'primary' | 'fallback'
@@ -11,17 +12,17 @@ export interface CnSnapshot {
   path: string
   etag: string
 }
-const filename = (slot: SnapshotSlot) => (slot === 'legacy' ? 'cn-overlay' : `cn-overlay-${slot}`)
+const historySlots = ['window-0', 'window-1', 'window-2'] as const
+type CacheSlot = SnapshotSlot | (typeof historySlots)[number]
+const bucket = (snapshot: CnStatsOverlay) =>
+  Math.floor(Date.parse(snapshot.generatedAt) / (3 * 86_400_000))
+const filename = (slot: CacheSlot) => (slot === 'legacy' ? 'cn-overlay' : `cn-overlay-${slot}`)
 const digest = (body: string) => createHash('sha256').update(body).digest('hex')
 
 /** Separate endpoint/seed/path keys prevent ETags and old patches leaking across snapshots. */
 export class CnOverlayCache {
   constructor(private directory: string) {}
-  async load(
-    slot: SnapshotSlot,
-    endpoint: string,
-    targetPatch: string
-  ): Promise<CnSnapshot | null> {
+  async load(slot: CacheSlot, endpoint: string, targetPatch: string): Promise<CnSnapshot | null> {
     try {
       const stem = filename(slot),
         metaPath = join(this.directory, `${stem}-meta.json`)
@@ -52,7 +53,7 @@ export class CnOverlayCache {
     }
   }
   async save(
-    slot: SnapshotSlot,
+    slot: CacheSlot,
     endpoint: string,
     targetPatch: string,
     snapshot: CnSnapshot,
@@ -83,6 +84,75 @@ export class CnOverlayCache {
       await Promise.all([path, meta].map((file) => rm(`${file}.tmp`, { force: true })))
     }
   }
+  // Keep one compact, anonymous snapshot per three-day bucket. Reads at startup
+  // never write to disk and cannot extend the window of an expired checkpoint.
+  async checkpoint(
+    endpoint: string,
+    patch: string,
+    current: CnStatsOverlay,
+    previous: CnStatsOverlay | null,
+    allowed: () => boolean,
+    readOnly = false
+  ): Promise<CnStatsOverlay | null> {
+    const time = Date.parse(current.generatedAt)
+    const valid = (o: CnStatsOverlay) =>
+      o.patch === patch &&
+      o.matchesCount < current.matchesCount &&
+      Date.parse(o.generatedAt) < time &&
+      time - Date.parse(o.generatedAt) <= MAX_WINDOW
+    const candidate = previous && valid(previous) ? previous : current
+    const target = historySlots[bucket(candidate) % historySlots.length]
+    let oldest: CnStatsOverlay | null = null
+    for (const slot of historySlots) {
+      if (!allowed()) return null
+      let saved = (await this.load(slot, endpoint, patch))?.overlay
+      if (
+        !readOnly &&
+        slot === target &&
+        (!saved || bucket(saved) !== bucket(candidate)) &&
+        allowed()
+      ) {
+        const {
+          schemaVersion,
+          generatedAt,
+          matchesCount,
+          playerSamples,
+          heroes,
+          heroAugments,
+          heroItems
+        } = candidate
+        saved = {
+          schemaVersion,
+          patch,
+          generatedAt,
+          matchesCount,
+          playerSamples,
+          heroes,
+          heroAugments,
+          heroItems,
+          heroBoots: {},
+          heroAugmentStages: {},
+          heroAugmentCombos: {},
+          heroSpells: {},
+          coreBuilds: {}
+        }
+        await this.save(
+          slot,
+          endpoint,
+          patch,
+          { overlay: saved, path: patch + '/cn-overlay.json', etag: '' },
+          allowed
+        )
+      }
+      if (
+        saved &&
+        valid(saved) &&
+        (!oldest || Date.parse(saved.generatedAt) < Date.parse(oldest.generatedAt))
+      )
+        oldest = saved
+    }
+    return oldest
+  }
   async remove(slot: SnapshotSlot): Promise<void> {
     const stem = filename(slot)
     await Promise.all(
@@ -93,7 +163,7 @@ export class CnOverlayCache {
   }
   async clear(): Promise<void> {
     await Promise.all(
-      (['legacy', 'primary', 'fallback'] as const)
+      (['legacy', 'primary', 'fallback', ...historySlots] as const)
         .flatMap((slot) => {
           const stem = filename(slot)
           return [`${stem}.json`, `${stem}-meta.json`].flatMap((name) => [name, `${name}.tmp`])

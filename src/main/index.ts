@@ -28,6 +28,7 @@ import { setOcrReadinessListener } from './ocr/ocrTelemetry'
 import { releaseLcuAgent } from './game/lcuReadOnly'
 import { releaseExperimentalWriteAgent } from './game/lcuExperimentalWrite'
 import { releaseCaptureBuffers } from './ocr/win32ScreenCapture'
+let statsTimer: ReturnType<typeof setInterval> | undefined
 let stopPerfDisplayTracking = (): void => {}
 import { terminateOcrWorker } from './ocr/augmentOcr'
 import { healMissingIconFingerprints, initIconFingerprintStore } from './ocr/iconFingerprintStore'
@@ -294,17 +295,29 @@ if (!gotSingleInstanceLock) {
       tickSpatialVisionAndCursor().catch(() => {})
     }, 300)
 
+    statsTimer = setInterval(() => {
+      if (
+        runtime.currentPrefs.autoSyncDataOnBoot !== false &&
+        runtime.currentPrefs.enableCnStatsOverlay !== false &&
+        !isInActiveMatchOrChampSelect() &&
+        cnStatsCollector.canSync()
+      ) {
+        void syncService.refreshCnStats('poll').catch(() => {})
+      }
+    }, 5 * 60_000)
+
     if (runtime.currentPrefs.autoSyncDataOnBoot !== false) {
       setTimeout(() => {
         if (!isInActiveMatchOrChampSelect()) {
           syncService
             .checkAndSync(false)
-            .then(() =>
-              healMissingIconFingerprints(
+            .then(({ updated }) => {
+              if (updated) broadcastCatalogUpdated()
+              return healMissingIconFingerprints(
                 syncService.getBundle().augments,
                 syncService.getBackgroundSyncSignal()
               )
-            )
+            })
             .catch(() => {})
         }
       }, 1500)
@@ -446,6 +459,7 @@ app.on('will-quit', (event) => {
   markCleanProcessExit()
   stopGlobalShortcuts()
   clearHudIdleDestroyTimer()
+  if (statsTimer) clearInterval(statsTimer)
   if (runtime.hudLoopTimer) clearInterval(runtime.hudLoopTimer)
   stopLeagueWindowTracker()
   experimentalController.stop()

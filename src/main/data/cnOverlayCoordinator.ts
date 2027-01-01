@@ -77,10 +77,12 @@ export class CnOverlayCoordinator {
       options.preferences().cnStatsEndpoint !== endpoint
     )
       return
-    this.onBundle(mergeCnOverlayIntoBundle(base, client.overlay, client.fallbackOverlay))
+    this.onBundle(
+      mergeCnOverlayIntoBundle(base, client.overlay, client.fallbackOverlay, client.history)
+    )
     void this.refresh()
   }
-  async refresh(): Promise<void> {
+  async refresh(mode: 'normal' | 'poll' | 'manual' = 'normal'): Promise<void> {
     const options = this.options,
       client = this.client
     if (!options || !client || !this.base || options.preferences().enableCnStatsOverlay === false)
@@ -91,8 +93,9 @@ export class CnOverlayCoordinator {
       endpoint,
       options.canSync,
       options.development,
-      false,
-      base.meta.patch
+      mode === 'manual',
+      base.meta.patch,
+      mode === 'poll'
     )
     if (
       changed &&
@@ -101,7 +104,9 @@ export class CnOverlayCoordinator {
       options.preferences().cnStatsEndpoint === endpoint &&
       this.base === base
     ) {
-      this.onBundle(mergeCnOverlayIntoBundle(base, client.overlay, client.fallbackOverlay))
+      this.onBundle(
+        mergeCnOverlayIntoBundle(base, client.overlay, client.fallbackOverlay, client.history)
+      )
       options.onUpdated()
     }
     const allowed = () =>
@@ -109,7 +114,16 @@ export class CnOverlayCoordinator {
       options.preferences().enableCnStatsOverlay !== false &&
       options.preferences().cnStatsEndpoint === endpoint &&
       this.base === base
-    if (allowed() && (await client.refreshSummary(endpoint, allowed, options.development)))
+    if (
+      (mode !== 'poll' || changed) &&
+      allowed() &&
+      (await client.refreshSummary(
+        endpoint,
+        allowed,
+        options.development,
+        changed || mode === 'manual'
+      ))
+    )
       options.onUpdated()
   }
 }

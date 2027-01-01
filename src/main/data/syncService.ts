@@ -51,8 +51,8 @@ export class DataSyncService {
   cnPreferencesChanged(): Promise<void> {
     return this.cnStats.preferencesChanged()
   }
-  refreshCnStats(): Promise<void> {
-    return this.cnStats.refresh()
+  refreshCnStats(mode: 'normal' | 'poll' = 'normal'): Promise<void> {
+    return this.cnStats.refresh(mode)
   }
 
   getBackgroundSyncSignal(): AbortSignal {
@@ -197,131 +197,160 @@ export class DataSyncService {
     return null
   }
 
-  async checkAndSync(force = false): Promise<{
+  async checkAndSync(
+    force = false,
+    manual = false
+  ): Promise<{
     updated: boolean
     meta: DatasetMetadata
     message: string
   }> {
     return this.enqueue(async () => {
-      void this.refreshCnStats()
-      const current = this.getBundle()
-      if (!this.cnStats.canSync())
-        return {
-          updated: false,
-          meta: current.meta,
-          message: '对局期间暂停数据同步，继续使用当前离线数据'
-        }
-      const signal = this.getBackgroundSyncSignal()
-      const chosenMirror = await this.pickMirror(signal)
-      if (!chosenMirror) {
-        return {
-          updated: false,
-          meta: current.meta,
-          message: '当前离线或镜像暂不可达，已继续使用内置离线包'
-        }
-      }
-
-      const response = await this.fetchRemote(chosenMirror.baseUrl + '/latest.json', {
-        signal: AbortSignal.any([signal, AbortSignal.timeout(10000)])
+      const before = this.getMeta().cnSnapshot
+      if (!manual) void this.refreshCnStats()
+      // A corrupt mirror must not stop an independent supplemental refresh.
+      const result = await this.syncBase(force).finally(async () => {
+        if (manual && this.cnStats.canSync()) await this.cnStats.refresh('manual')
       })
-      if (!response.ok) throw new Error('拉取 latest.json 失败: HTTP ' + response.status)
-      const latestJson = (await response.json()) as RemoteLatestManifest
-
-      if (!isSafeDatasetPath(latestJson?.path)) {
-        throw new Error('远程数据集路径非法')
-      }
-
-      if (!force && latestJson.seq <= current.meta.seq) {
-        const now = Date.now()
-        if (now - this.lastKiwiCatalogSyncAt >= KIWI_CATALOG_SYNC_INTERVAL_MS) {
-          this.lastKiwiCatalogSyncAt = now
-          const live = await syncLiveKiwiAugments(current.augments, signal)
-          if (live.addedIds.length > 0) {
-            const enriched: SeedBundle = { ...current, augments: live.augments }
-            await writeCachedBundle(enriched).catch(() => {})
-            this.bundle = enriched
-            await this.cnStats.applyBase(enriched)
-            return {
-              updated: true,
-              meta: this.getMeta(),
-              message: `统计已是最新（${latestJson.patch} · #${latestJson.seq}），并同步了 ${live.addedIds.length} 项现网新海克斯词典`
-            }
-          }
-        }
-        return {
-          updated: false,
-          meta: this.getMeta(),
-          message: `已是最新统计版本（${latestJson.patch} · 序号 #${latestJson.seq}）`
-        }
-      }
-
-      const fetchVerifiedJson = async <T>(relPath: string, optional = false): Promise<T> => {
-        const fileName = relPath.slice(latestJson.path.length + 1)
-        const res = await this.fetchRemote(
-          `${chosenMirror.baseUrl}/${latestJson.path}/${fileName}`,
-          {
-            signal: AbortSignal.any([signal, AbortSignal.timeout(25000)])
-          }
-        )
-        if (optional && res.status === 404) return {} as T
-        if (!res.ok) throw new Error(`拉取 ${fileName} 失败: HTTP ${res.status}`)
-        const buf = Buffer.from(await res.arrayBuffer())
-        const expectedSha = latestJson.files?.[fileName]?.sha256
-        if (expectedSha && sha256Hex(buf) !== expectedSha) {
-          throw new Error(`${fileName} SHA-256 校验不一致`)
-        }
-        return JSON.parse(buf.toString('utf-8')) as T
-      }
-
-      const raw = await fetchDatasetPayload(
-        fetchVerifiedJson,
-        latestJson.path,
-        Boolean(latestJson.bands)
-      )
-      const refBundle = (await readBundledFromDisk()) || current
-      const tables = await materializeDatasetTables(refBundle, raw, signal)
-      const extensions = await remoteExtensions(
-        refBundle,
-        latestJson.patch,
-        latestJson.mode,
-        raw,
-        tables,
-        signal
-      )
-      signal.throwIfAborted()
-
-      const updatedBundle = parseSeedBundle({
-        meta: {
-          patch: latestJson.patch,
-          mode: latestJson.mode,
-          modeLabel: latestJson.mode_label || '常规',
-          activeBand: 'all',
-          bandsAvailable: Boolean(latestJson.bands),
-          seq: latestJson.seq,
-          matchesValid: latestJson.matches,
-          snapshotAt: latestJson.snapshot_at,
-          sourceRepo: 'https://github.com/czgreat/aramhex-data',
-          license: 'CC BY-NC 4.0',
-          syncedAt: new Date().toISOString(),
-          fromSource: chosenMirror.source
-        },
-        ...tables,
-        ...extensions
-      })
-      if (!updatedBundle) throw new Error('远程数据集结构校验失败')
-
-      await writeCachedBundle(updatedBundle)
-      this.bundle = updatedBundle
-      this.lastKiwiCatalogSyncAt = Date.now()
-      await this.cnStats.applyBase(this.bundle)
-
+      const meta = this.getMeta()
+      const snapshot = meta.cnSnapshot
+      const changed =
+        snapshot &&
+        (snapshot.generatedAt !== before?.generatedAt ||
+          snapshot.patch !== before?.patch ||
+          snapshot.matches !== before?.matches)
+      const supplemental =
+        manual && snapshot && this.cnStats.canSync()
+          ? ' · 国服补充' +
+            (changed ? '已更新' : '使用本地快照') +
+            '（' +
+            snapshot.matches.toLocaleString('zh-CN') +
+            ' 场）'
+          : ''
       return {
-        updated: true,
-        meta: updatedBundle.meta,
-        message: `已同步最新 ${updatedBundle.meta.patch} 版本国服统计（${(
-          updatedBundle.meta.matchesValid / 10000
-        ).toFixed(0)}万场有效对局）`
+        updated: result.updated || Boolean(changed),
+        meta,
+        message: result.message + supplemental
       }
     })
+  }
+
+  private async syncBase(force: boolean) {
+    // Never write a previously fused set of observations back into the seed cache.
+    const current = this.getSeedBundle()
+    if (!this.cnStats.canSync())
+      return {
+        updated: false,
+        meta: current.meta,
+        message: '对局期间暂停数据同步，继续使用当前离线数据'
+      }
+    const signal = this.getBackgroundSyncSignal()
+    const chosenMirror = await this.pickMirror(signal)
+    if (!chosenMirror) {
+      return {
+        updated: false,
+        meta: current.meta,
+        message: '基础包暂时无法连接，保留本地数据'
+      }
+    }
+
+    const response = await this.fetchRemote(chosenMirror.baseUrl + '/latest.json', {
+      signal: AbortSignal.any([signal, AbortSignal.timeout(10000)])
+    })
+    if (!response.ok) throw new Error('拉取 latest.json 失败: HTTP ' + response.status)
+    const latestJson = (await response.json()) as RemoteLatestManifest
+
+    if (!isSafeDatasetPath(latestJson?.path)) {
+      throw new Error('远程数据集路径非法')
+    }
+
+    if (!force && latestJson.seq <= current.meta.seq) {
+      const now = Date.now()
+      if (now - this.lastKiwiCatalogSyncAt >= KIWI_CATALOG_SYNC_INTERVAL_MS) {
+        this.lastKiwiCatalogSyncAt = now
+        const live = await syncLiveKiwiAugments(current.augments, signal)
+        if (live.addedIds.length > 0) {
+          const enriched: SeedBundle = { ...current, augments: live.augments }
+          await writeCachedBundle(enriched).catch(() => {})
+          this.bundle = enriched
+          await this.cnStats.applyBase(enriched)
+          return {
+            updated: true,
+            meta: this.getMeta(),
+            message: `基础包无更新（${latestJson.patch} · #${latestJson.seq}），并同步了 ${live.addedIds.length} 项现网新海克斯词典`
+          }
+        }
+      }
+      return {
+        updated: false,
+        meta: this.getMeta(),
+        message: `基础包无更新（${latestJson.patch} · 序号 #${latestJson.seq}）`
+      }
+    }
+
+    const fetchVerifiedJson = async <T>(relPath: string, optional = false): Promise<T> => {
+      const fileName = relPath.slice(latestJson.path.length + 1)
+      const res = await this.fetchRemote(`${chosenMirror.baseUrl}/${latestJson.path}/${fileName}`, {
+        signal: AbortSignal.any([signal, AbortSignal.timeout(25000)])
+      })
+      if (optional && res.status === 404) return {} as T
+      if (!res.ok) throw new Error(`拉取 ${fileName} 失败: HTTP ${res.status}`)
+      const buf = Buffer.from(await res.arrayBuffer())
+      const expectedSha = latestJson.files?.[fileName]?.sha256
+      if (expectedSha && sha256Hex(buf) !== expectedSha) {
+        throw new Error(`${fileName} SHA-256 校验不一致`)
+      }
+      return JSON.parse(buf.toString('utf-8')) as T
+    }
+
+    const raw = await fetchDatasetPayload(
+      fetchVerifiedJson,
+      latestJson.path,
+      Boolean(latestJson.bands)
+    )
+    const refBundle = (await readBundledFromDisk()) || current
+    const tables = await materializeDatasetTables(refBundle, raw, signal)
+    const extensions = await remoteExtensions(
+      refBundle,
+      latestJson.patch,
+      latestJson.mode,
+      raw,
+      tables,
+      signal
+    )
+    signal.throwIfAborted()
+
+    const updatedBundle = parseSeedBundle({
+      meta: {
+        patch: latestJson.patch,
+        mode: latestJson.mode,
+        modeLabel: latestJson.mode_label || '常规',
+        activeBand: 'all',
+        bandsAvailable: Boolean(latestJson.bands),
+        seq: latestJson.seq,
+        matchesValid: latestJson.matches,
+        snapshotAt: latestJson.snapshot_at,
+        sourceRepo: 'https://github.com/czgreat/aramhex-data',
+        license: 'CC BY-NC 4.0',
+        syncedAt: new Date().toISOString(),
+        fromSource: chosenMirror.source
+      },
+      ...tables,
+      ...extensions
+    })
+    if (!updatedBundle) throw new Error('远程数据集结构校验失败')
+
+    await writeCachedBundle(updatedBundle)
+    this.bundle = updatedBundle
+    this.lastKiwiCatalogSyncAt = Date.now()
+    await this.cnStats.applyBase(this.bundle)
+
+    return {
+      updated: true,
+      meta: updatedBundle.meta,
+      message: `已同步最新 ${updatedBundle.meta.patch} 版本国服统计（${(
+        updatedBundle.meta.matchesValid / 10000
+      ).toFixed(0)}万场有效对局）`
+    }
   }
 }

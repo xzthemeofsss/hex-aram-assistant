@@ -45,6 +45,35 @@ async function setup() {
   }
 }
 describe('background overlay cache, startup and consent boundaries', () => {
+  it('waits for manual supplemental refresh even inside the cooldown and with a base mirror outage', async () => {
+    const s = await setup()
+    let active = cnOverlay()
+    const latest = vi.fn(async (url: string) => {
+      if (url.endsWith('/api/v1/stats/latest.json')) return Response.json(active)
+      return new Response(null, { status: 404 })
+    })
+    vi.stubGlobal('fetch', latest)
+    await s.service.init()
+    await s.service.refreshCnStats()
+    expect(s.service.getMeta().cnSnapshot?.matches).toBe(1000)
+    active = {
+      ...active,
+      matchesCount: 1100,
+      playerSamples: 11000,
+      generatedAt: '2026-12-03T00:00:00.000Z'
+    }
+    const result = await s.service.checkAndSync(false, true)
+    expect(result.updated).toBe(true)
+    expect(result.meta.cnSnapshot).toMatchObject({ matches: 1100, added: 100 })
+    expect(result.message).toContain('国服补充已更新')
+    expect(s.service.getSeedBundle().meta.cnSnapshot).toBeUndefined()
+    s.prefs.enableCnStatsOverlay = false
+    await s.service.cnPreferencesChanged()
+    latest.mockClear()
+    await s.service.refreshCnStats('poll')
+    expect(latest).not.toHaveBeenCalled()
+    expect(s.service.getMeta().cnSnapshot).toBeUndefined()
+  })
   it('starts from seeds and silently tolerates unreachable and timed-out overlays', async () => {
     const s = await setup()
     stubLegacyCnFetch(

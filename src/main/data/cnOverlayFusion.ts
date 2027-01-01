@@ -9,6 +9,7 @@ import {
 } from './cnOverlayPolicy'
 import { CN_PRIOR_CAP, CN_PRIOR_MINIMUM, cnObservationSource } from './cnOverlayPolicy'
 import { fuseWithPriorCap } from './cnPriorCalibration'
+import { calibrateCurrent, patchEvidence, rowHistory, type PatchEvidence } from './cnRecent'
 import { mergeCnHeroStyleBuilds, mergeCnStyleItems } from './cnStyleFusion'
 export { isAdjacentMinorPatch } from './cnOverlayPolicy'
 export { fuseWithPriorCap } from './cnPriorCalibration'
@@ -85,20 +86,24 @@ function mergeRows(
   valid: (id: string) => boolean,
   weight = CN_SAMPLE_WEIGHT,
   rates?: Record<string, number>,
-  prefix = ''
+  prefix = '',
+  evidence?: PatchEvidence,
+  previous?: CnCountRow[]
 ): CnCountRow[] {
   const rows = new Map(base.map((row) => [row[0], row] as const))
+  const history = rowHistory(previous)
   for (const [id, games, wins] of cn) {
     if (!valid(id) || games <= 0) continue
     const prior = rows.get(id)
     if (rates)
-      rates[`${prefix}:${id}`] = fuseWithPriorCap(
+      rates[`${prefix}:${id}`] = calibrateCurrent(
         prior?.[1] ?? 0,
         prior?.[2] ?? 0,
         games,
         wins,
-        CN_PRIOR_CAP,
-        weight
+        weight,
+        evidence,
+        history?.get(id)
       ).smoothedWinRate
     rows.set(id, [id, ...fuseCnCounts(prior?.[1] ?? 0, prior?.[2] ?? 0, games, wins, weight)])
   }
@@ -260,7 +265,8 @@ function mergeSingleOverlay(
   base: SeedBundle,
   overlay: CnStatsOverlay,
   policy: CnFusionPolicy,
-  primary: CnStatsOverlay | null
+  primary: CnStatsOverlay | null,
+  history: CnStatsOverlay | null = null
 ): SeedBundle {
   const next: SeedBundle = {
     ...base,
@@ -281,6 +287,20 @@ function mergeSingleOverlay(
       coreBuilds: { ...base.coreBuilds },
       heroBuildPaths: structuredClone(base.heroBuildPaths ?? {})
     })
+  const evidence = policy.full ? patchEvidence(base, overlay, history) : undefined
+  if (evidence) {
+    next.meta = {
+      ...base.meta,
+      cnSnapshot: {
+        patch: overlay.patch,
+        generatedAt: overlay.generatedAt,
+        matches: overlay.matchesCount,
+        since: evidence.anchor?.generatedAt,
+        added: evidence.added || undefined,
+        boosted: evidence.freshness > 0
+      }
+    }
+  }
   const transition =
     overlay.patch === base.meta.patch
       ? ''
@@ -388,7 +408,14 @@ function mergeSingleOverlay(
       Object.assign(hero, {
         games,
         wins,
-        ...fuseWithPriorCap(prior.games, prior.wins, ...observedHero, CN_PRIOR_CAP, policy.weight)
+        ...calibrateCurrent(
+          prior.games,
+          prior.wins,
+          ...observedHero,
+          policy.weight,
+          evidence,
+          evidence?.anchor?.heroes[heroId]
+        )
       })
       next.componentSources![`cn-hero:${heroId}`] = cnObservationSource(provenance, observedHero[0])
     }
@@ -398,7 +425,9 @@ function mergeSingleOverlay(
       hasAugment,
       policy.weight,
       next.cnCalibratedWinRates,
-      `augment:${heroId}`
+      `augment:${heroId}`,
+      evidence,
+      evidence?.anchor?.heroAugments[heroId]
     )
     const heroWrShift = hero.smoothedWinRate - prior.smoothedWinRate
     if (Math.abs(heroWrShift) >= 0.001) {
@@ -433,7 +462,9 @@ function mergeSingleOverlay(
       hasItem,
       policy.weight,
       next.cnCalibratedWinRates,
-      `item:${heroId}`
+      `item:${heroId}`,
+      evidence,
+      evidence?.anchor?.heroItems[heroId]
     )
     for (const [id, games] of overlay.heroItems[heroId] ?? []) {
       if (hasItem(id) && games > 0)
@@ -594,7 +625,8 @@ function fuseObservedShoes(
 export function mergeCnOverlayIntoBundle(
   input: SeedBundle,
   primary: CnStatsOverlay | null,
-  fallback: CnStatsOverlay | null = null
+  fallback: CnStatsOverlay | null = null,
+  history: CnStatsOverlay | null = null
 ): SeedBundle {
   const base = unfusedPriors.get(input) ?? input
   const valid = (overlay: CnStatsOverlay | null) => overlay && parseCnStatsOverlay(overlay)
@@ -606,7 +638,7 @@ export function mergeCnOverlayIntoBundle(
   let next = base
   if (same) {
     const policy = cnFusionPolicy(base, same, matches)
-    if (policy) next = mergeSingleOverlay(next, same, policy, null)
+    if (policy) next = mergeSingleOverlay(next, same, policy, null, history)
   }
   if (previous && previous.patch !== base.meta.patch) {
     const policy = cnFusionPolicy(base, previous, matches)

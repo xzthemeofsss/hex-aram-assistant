@@ -138,10 +138,10 @@ export const StrategyDataSection: React.FC<StrategyDataSectionProps> = ({
           <div className="flex items-center justify-between gap-4">
             <div>
               <div className="text-xs font-semibold text-foreground">
-                软件启动且空闲时自动静默检查最新胜率热更包
+                启动时检查基础包，空闲时每 5 分钟检查国服统计
               </div>
               <p className="text-2xs text-muted-foreground mt-0.5">
-                自动补齐新补丁英雄/海克斯图标与描述；若已在游戏对局中则自动跳过不抢网速
+                国服补充需开启下方的众包统计增强。选人和对局期间暂停更新。
               </p>
             </div>
             <Switch

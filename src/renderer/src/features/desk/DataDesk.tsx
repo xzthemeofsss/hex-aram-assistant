@@ -12,9 +12,25 @@ import {
 } from 'lucide-react'
 import type { AugmentMeta, AugmentReverseDetail, DatasetMetadata, HeroMeta } from '@shared/types'
 import type { DeskRanking } from '@shared/desk'
+import { formatDataTimestamp } from '@shared/dataPresentation'
 import { matchesSearchQuery } from '@shared/pinyin'
 import { combatScore } from '../hud/combat/combatScore'
 import { count, diff, pct, quality, tier, useAssessment } from './analysis'
+
+const chinaTime = new Intl.DateTimeFormat('zh-CN', {
+  timeZone: 'Asia/Shanghai',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23'
+})
+
+function snapshotTime(value: string) {
+  const ms = Date.parse(value)
+  return Number.isFinite(ms) ? chinaTime.format(ms).replaceAll('/', '-') : '暂无时间记录'
+}
 
 interface CatalogProps {
   heroes: Record<string, HeroMeta>
@@ -99,7 +115,7 @@ function Drawer({
             [isHero ? '当前档位' : '强化品质', row.level],
             ['当前胜率', pct(row.winRate)],
             [isHero ? '较 50% 基准' : '较搭配英雄基准', diff(row.delta) + ' 个百分点'],
-            ['有效样本', count(row.games)]
+            [meta.cnSnapshot ? '加权样本' : '有效样本', count(row.games)]
           ].map(([title, v]) => (
             <div key={title}>
               <dt>{title}</dt>
@@ -113,7 +129,24 @@ function Drawer({
             {isHero
               ? '选取率 ' + pct(row.share) + '，档位来自本地英雄梯度。'
               : '覆盖 ' + row.heroCount + ' 位英雄，按各英雄样本量加权对比基础胜率。'}
-            数据来自 Patch {meta.patch} 本地快照。
+            基础包为 {meta.patch}，快照时间为 {formatDataTimestamp(meta.snapshotAt)}。
+            {meta.cnSnapshot && (
+              <>
+                已合并同补丁国服统计，生成于 {formatDataTimestamp(meta.cnSnapshot.generatedAt)}。
+                {meta.cnSnapshot.since && (
+                  <>
+                    自 {formatDataTimestamp(meta.cnSnapshot.since)} 起新增{' '}
+                    {count(meta.cnSnapshot.added ?? 0)} 场，已包含在国服总数内。
+                  </>
+                )}
+                {meta.cnSnapshot.boosted && (
+                  <>
+                    同项国服样本满 30 条才调整权重。区间内新增满 20
+                    条时参考增量胜率，额外调整合计不超过 2 个百分点。
+                  </>
+                )}
+              </>
+            )}
           </p>
         </section>
         <section>
@@ -185,6 +218,7 @@ function Drawer({
 
 export function DataDesk(props: CatalogProps) {
   const { heroes, augments, favorites, meta, onSync, syncing } = props
+  const cn = meta.cnSnapshot
   const [heroesFirst, setHeroes] = useState(true)
   const [fav, setFav] = useState(false)
   const [sort, setSort] = useState<CompareKey>('winRate')
@@ -240,7 +274,7 @@ export function DataDesk(props: CatalogProps) {
     ['winRate', '胜率'],
     ['delta', heroesFirst ? '较基准' : '增益'],
     ['share', heroesFirst ? '选取率' : '样本占比'],
-    ['games', '场次']
+    ['games', cn ? '加权样本' : '场次']
   ]
   const name = heroesFirst ? '英雄' : '海克斯'
   return (
@@ -251,7 +285,9 @@ export function DataDesk(props: CatalogProps) {
             <Database size={20} />
             <div>
               <b>Patch {meta.patch}</b>
-              <small>本地数据 · {meta.modeLabel}</small>
+              <small>
+                {meta.modeLabel} · {meta.activeBand === 'high' ? '高分段' : '全部分段'}
+              </small>
             </div>
           </div>
           <div className="desk-switch">
@@ -315,21 +351,31 @@ export function DataDesk(props: CatalogProps) {
             {syncing ? '同步中' : '同步'}
           </button>
         </div>
-        <div className="desk-totals">
-          <span>
-            收录
-            <b>
-              {Object.keys(heroes).length} 英雄 · {Object.keys(augments).length} 海克斯
-            </b>
+        <div className="desk-totals" aria-label="已加载的数据，时间为北京时间">
+          <span title="AramHex 基础统计 · 北京时间">
+            基础包<b>{count(meta.matchesValid)} 场</b>
+            <small>
+              {snapshotTime(meta.snapshotAt)} · {Object.keys(heroes).length} 英雄 ·{' '}
+              {Object.keys(augments).length} 海克斯
+            </small>
           </span>
-          <span>
-            样本<b>{count(meta.matchesValid)}</b>
+          <span title="HexBuddy 国服众包 · 当前补丁累计 · 北京时间">
+            国服补充<b>{cn ? count(cn.matches) + ' 场' : '未加载'}</b>
+            <small>
+              {cn
+                ? snapshotTime(cn.generatedAt) + ' · ' + cn.patch
+                : '仅显示已合并的同补丁全分段统计'}
+            </small>
           </span>
-          <span>
-            当前范围
-            <b>
-              {meta.activeBand === 'high' ? '高分段' : '全部分段'} · {meta.snapshotAt.slice(0, 10)}
-            </b>
+          <span title="按两次国服累计快照的差值计算，已包含在补充统计内">
+            新增样本<b>{cn?.added ? '+' + count(cn.added) + ' 场' : '—'}</b>
+            <small>
+              {cn?.since
+                ? '自 ' + snapshotTime(cn.since)
+                : cn
+                  ? '等待下一份可比较的快照'
+                  : '暂无可比较的快照'}
+            </small>
           </span>
         </div>
         <div className="desk-scroll" key={name + sort + ascending + query + fav}>
@@ -412,7 +458,7 @@ export function DataDesk(props: CatalogProps) {
           )}
         </div>
         <div className="desk-table-foot">
-          已显示 {rows.length} 条 ·{' '}
+          已显示 {rows.length} 条 · {cn?.boosted && '近期加权 · '}
           {heroesFirst
             ? '较基准为胜率与 50% 的差值'
             : '样本占比按强化选择次数计算，增益按英雄样本加权'}

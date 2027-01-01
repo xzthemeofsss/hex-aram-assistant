@@ -4,6 +4,7 @@ import { evaluateSituationalAugments } from '../ai/augmentScoring'
 import { buildSyntheticLiveState } from '../ai/heroSynergySimulator'
 import { analyzeMatchContext } from '../ai/matchContext'
 import { planDynamicItems } from '../ai/dynamicItemPlanner'
+import { cnRate } from './cnPriorCalibration'
 import { buildHeroDetailGuide } from './synergyEngine'
 
 // Each occurrence is a hero / augment observation. A game can contribute several occurrences.
@@ -30,7 +31,7 @@ export function buildDeskRanking(bundle: SeedBundle): DeskRanking[] {
         continue
       const row = totals.get(id) ?? { games: 0, wins: 0, expected: 0, heroes: 0 }
       row.games += games
-      row.wins += wins
+      row.wins += games * cnRate(bundle, `augment:${heroId}:${id}`, wins / games)
       row.expected += games * hero.smoothedWinRate
       row.heroes++
       observations += games

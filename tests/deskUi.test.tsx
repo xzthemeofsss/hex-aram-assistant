@@ -1,13 +1,47 @@
 import { CatalogIcon } from '../src/renderer/src/components/CatalogIcon'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
+import { DataDesk } from '../src/renderer/src/features/desk/DataDesk'
 import { DeskTitle } from '../src/renderer/src/features/desk/DeskTitle'
 import { MatchDesk } from '../src/renderer/src/features/desk/MatchDesk'
 import { makeGameState, readSeedBundle } from './helpers/regressionFixtures'
 
-const { heroes, items } = readSeedBundle()
+const { heroes, items, augments, meta } = readSeedBundle()
 const noop = vi.fn()
 describe('对局桌面', () => {
+  it('数据页分开展示基础包、国服补充和快照之间的新增局数', () => {
+    const view = renderToStaticMarkup(
+      <DataDesk
+        heroes={{}}
+        augments={augments}
+        meta={{
+          ...meta,
+          matchesValid: 64451257,
+          snapshotAt: '2026-12-23T11:00:00+08:00',
+          cnSnapshot: {
+            patch: '16.24',
+            generatedAt: '2027-01-01T15:05:23.647Z',
+            matches: 10350,
+            since: '2027-01-01T14:35:23.648Z',
+            added: 48,
+            boosted: true
+          }
+        }}
+        favorites={[]}
+        onHero={noop}
+        onAugment={noop}
+        onSync={noop}
+        syncing={false}
+      />
+    )
+    expect(view).toContain('2026-12-23 11:00')
+    expect(view).toContain('64,451,257 场')
+    expect(view).toContain('2027-01-01 23:05')
+    expect(view).toContain('10,350 场')
+    expect(view).toContain('+48 场')
+    expect(view).toContain('近期加权')
+  })
+
   it('图标不可用时使用单字占位，并向辅助技术保留装备名', () => {
     const html = renderToStaticMarkup(<CatalogIcon name="灭世者的死亡之帽" decorative={false} />)
     expect(html).toContain('aria-label="灭世者的死亡之帽"')

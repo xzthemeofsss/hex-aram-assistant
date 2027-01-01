@@ -262,6 +262,15 @@ export interface DatasetMetadata {
   syncedAt: string
   fromSource: 'bundled' | 'cache' | 'mirror' | 'github'
   availableDatasets?: DatasetOption[]
+  // Applied supplemental evidence, kept separate from the published base sample.
+  cnSnapshot?: {
+    patch: string
+    generatedAt: string
+    matches: number
+    since?: string
+    added?: number
+    boosted: boolean
+  }
 }
 
 export interface SeedBundle extends SeedBundleV2Extensions {

@@ -215,7 +215,8 @@ export function useWorkspaceBootstrap() {
   useEffect(() => {
     if (!selectedHeroId) return
     let current = true
-    setHeroGuide(null)
+    // Keep this hero's trial selections mounted across background catalog updates.
+    setHeroGuide((currentGuide) => (currentGuide?.hero.id === selectedHeroId ? currentGuide : null))
     window.hexbuddy
       .getHeroGuide(selectedHeroId)
       .then((guide) => {
