@@ -110,12 +110,16 @@ export function scoringBaseline(
   }
 
   let rate = all
+  const kit = bundle.kitStages?.[heroId + ':' + stage + ':' + id]
   let globalStageUsed = false
   if (row) {
     const weight = row[1] / (row[1] + 300)
     rate =
       all * (1 - weight) +
       cnRate(bundle, `stage:${heroId}:${stage}:${id}`, smoothWinRate(row[2], row[1], all)) * weight
+  } else if (kit) {
+    const lift = ((kit[1] - all) * 0.25 * kit[0]) / (kit[0] + 300)
+    rate = all + Math.max(-0.015, Math.min(0.015, lift))
   } else {
     const globalAgg = getGlobalStageAgg(bundle, id)
     if (globalAgg && globalAgg.totalGames >= 250) {
@@ -135,7 +139,7 @@ export function scoringBaseline(
   const label = { prismatic: '棱彩', gold: '黄金', silver: '白银' }[bundle.augments[id].rarity]
   return {
     baseline: rate * 100,
-    hasStage: Boolean(row) || globalStageUsed,
+    hasStage: Boolean(row || kit) || globalStageUsed,
     highBandSignal,
     rarityRank: rank >= 0 ? { rank: rank + 1, total: peers.length, label } : undefined
   }

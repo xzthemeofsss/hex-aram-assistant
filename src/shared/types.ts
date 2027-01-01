@@ -248,7 +248,18 @@ export interface DatasetOption {
   snapshotAt?: string
 }
 
+export interface PublicSourceStatus {
+  state: 'active' | 'cached' | 'paused' | 'waiting' | 'failed' | 'outdated' | 'unsupported'
+  date?: string
+  matches?: number
+  checked?: number
+  weight: number
+  details: number
+  heroRates?: Record<string, number>
+  detailHeroes?: string[]
+}
 export interface DatasetMetadata {
+  publicSources?: Record<'aramkit' | 'mayhem', PublicSourceStatus>
   patch: string
   mode: string
   modeLabel: string
@@ -274,6 +285,8 @@ export interface DatasetMetadata {
 }
 
 export interface SeedBundle extends SeedBundleV2Extensions {
+  /** Direct stage rates, without inferring integer win counts from rounded percentages. */
+  kitStages?: Record<string, [number, number]>
   meta: DatasetMetadata
   heroes: Record<string, HeroMeta>
   augments: Record<string, AugmentMeta>
@@ -314,6 +327,8 @@ export interface UserPreferences {
   defaultItemStatScope?: 'all' | 'exclude-augment'
   enableCnStatsContribution?: boolean
   enableCnStatsOverlay?: boolean
+  enableAramKit?: boolean
+  enableMayhemStats?: boolean
   enableAutomaticDiagnostics?: boolean
   cnStatsEndpoint?: string
   ocrEngineMode: OcrEngineMode

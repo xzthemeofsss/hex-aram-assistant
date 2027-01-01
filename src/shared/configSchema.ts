@@ -39,6 +39,8 @@ export const DEFAULT_USER_PREFERENCES: UserPreferences = {
   defaultItemStatScope: 'all',
   enableCnStatsContribution: true,
   enableCnStatsOverlay: true,
+  enableAramKit: true,
+  enableMayhemStats: true,
   enableAutomaticDiagnostics: true,
   cnStatsEndpoint: DEFAULT_CN_STATS_ENDPOINT,
   ocrEngineMode: 'auto',
@@ -249,6 +251,8 @@ export function sanitizeUserPreferences(raw: unknown): UserPreferences {
         ? true
         : asBool(src.enableCnStatsContribution, true),
     enableCnStatsOverlay: asBool(src.enableCnStatsOverlay, true),
+    enableAramKit: asBool(src.enableAramKit, true),
+    enableMayhemStats: asBool(src.enableMayhemStats, true),
     enableAutomaticDiagnostics:
       rawSchemaVersion < 9 ? true : asBool(src.enableAutomaticDiagnostics, true),
     cnStatsEndpoint: (() => {

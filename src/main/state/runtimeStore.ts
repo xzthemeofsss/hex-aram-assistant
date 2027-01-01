@@ -248,6 +248,7 @@ export const diagnosticReports = new DiagnosticReportService({
 export async function initCnStats(): Promise<void> {
   await cnStatsCollector.init()
   syncService.configureCnStats({
+    publicSources: true,
     directory: app.getPath('userData'),
     preferences: () => runtime.currentPrefs,
     canSync: () => cnStatsCollector.canSync(),
@@ -408,6 +409,8 @@ async function persistPrefs(next: Partial<UserPreferences>): Promise<UserPrefere
   cnStatsCollector.preferencesChanged(previousPrefs)
   if (
     prefs.enableCnStatsOverlay !== previousPrefs.enableCnStatsOverlay ||
+    prefs.enableAramKit !== previousPrefs.enableAramKit ||
+    prefs.enableMayhemStats !== previousPrefs.enableMayhemStats ||
     prefs.cnStatsEndpoint !== previousPrefs.cnStatsEndpoint
   ) {
     await syncService.cnPreferencesChanged()

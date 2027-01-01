@@ -1,9 +1,11 @@
 import type { SeedBundle, UserPreferences } from '@shared/types'
 import type { CnStatsIndex, CnStatsSummary } from '@shared/cnStatsTypes'
+import { PublicStatsClient } from './publicStatsClient'
 import { CnOverlayClient } from './cnOverlayClient'
 import { mergeCnOverlayIntoBundle } from './cnOverlayFusion'
 
 interface Options {
+  publicSources?: boolean
   directory: string
   preferences: () => UserPreferences
   canSync: () => boolean
@@ -14,6 +16,18 @@ interface Options {
 /** Own the unfused prior separately so refreshes and toggles cannot count CN evidence twice. */
 export class CnOverlayCoordinator {
   private base: SeedBundle | null = null
+  private domestic: SeedBundle | null = null
+  private community?: PublicStatsClient
+  private publish(domestic: SeedBundle) {
+    this.domestic = domestic
+    this.onBundle(this.community?.apply(domestic) ?? domestic)
+  }
+  publicCacheBytes() {
+    return this.community?.cacheBytes() ?? Promise.resolve(0)
+  }
+  selectHero(id: string) {
+    this.community?.selectHero(id)
+  }
   private client: CnOverlayClient | null = null
   private options: Options | null = null
   constructor(private onBundle: (bundle: SeedBundle) => void) {}
@@ -22,6 +36,13 @@ export class CnOverlayCoordinator {
   }
   configure(options: Options): void {
     this.options = options
+    if (options.publicSources)
+      this.community = new PublicStatsClient(options, () => {
+        if (!this.domestic || !this.base || this.domestic.meta.patch !== this.base.meta.patch)
+          return
+        this.publish(this.domestic)
+        options.onUpdated()
+      })
     this.client = new CnOverlayClient(options.directory, options.log)
   }
   status(): {
@@ -46,6 +67,7 @@ export class CnOverlayCoordinator {
   }
   suspend(): void {
     this.client?.cancel()
+    this.community?.suspend()
   }
   canSync(): boolean {
     return this.options?.canSync() ?? true
@@ -61,14 +83,23 @@ export class CnOverlayCoordinator {
     if (this.base) this.base = { ...this.base, meta }
   }
   async clear(base: SeedBundle): Promise<void> {
-    await this.client?.clear()
+    await Promise.all([this.client?.clear(), this.community?.clear()])
     this.base = base
+    await this.community?.load(base)
+    this.publish(base)
   }
   async applyBase(base: SeedBundle): Promise<void> {
     this.base = base
     const options = this.options,
       client = this.client
-    if (!options || !client || options.preferences().enableCnStatsOverlay === false) return
+    if (!options || !client) return
+    if (this.community) await this.community.load(base)
+    if (this.base !== base) return
+    if (options.preferences().enableCnStatsOverlay === false) {
+      this.publish(base)
+      void this.community?.refresh().catch(() => {})
+      return
+    }
     const endpoint = options.preferences().cnStatsEndpoint ?? ''
     await client.load(endpoint, base.meta.patch)
     if (
@@ -77,12 +108,15 @@ export class CnOverlayCoordinator {
       options.preferences().cnStatsEndpoint !== endpoint
     )
       return
-    this.onBundle(
+    this.publish(
       mergeCnOverlayIntoBundle(base, client.overlay, client.fallbackOverlay, client.history)
     )
     void this.refresh()
   }
   async refresh(mode: 'normal' | 'poll' | 'manual' = 'normal'): Promise<void> {
+    await Promise.all([this.updateDomestic(mode), this.community?.refresh(mode === 'manual')])
+  }
+  private async updateDomestic(mode: 'normal' | 'poll' | 'manual'): Promise<void> {
     const options = this.options,
       client = this.client
     if (!options || !client || !this.base || options.preferences().enableCnStatsOverlay === false)
@@ -104,7 +138,7 @@ export class CnOverlayCoordinator {
       options.preferences().cnStatsEndpoint === endpoint &&
       this.base === base
     ) {
-      this.onBundle(
+      this.publish(
         mergeCnOverlayIntoBundle(base, client.overlay, client.fallbackOverlay, client.history)
       )
       options.onUpdated()

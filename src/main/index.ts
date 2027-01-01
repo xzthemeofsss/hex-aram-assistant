@@ -298,7 +298,9 @@ if (!gotSingleInstanceLock) {
     statsTimer = setInterval(() => {
       if (
         runtime.currentPrefs.autoSyncDataOnBoot !== false &&
-        runtime.currentPrefs.enableCnStatsOverlay !== false &&
+        (runtime.currentPrefs.enableCnStatsOverlay !== false ||
+          runtime.currentPrefs.enableAramKit !== false ||
+          runtime.currentPrefs.enableMayhemStats !== false) &&
         !isInActiveMatchOrChampSelect() &&
         cnStatsCollector.canSync()
       ) {

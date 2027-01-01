@@ -1,3 +1,4 @@
+import { SourcePanel } from '../../desk/SourcePanel'
 import type { ItemRecipe } from '@shared/seedExtensions'
 import React, { useState } from 'react'
 import { formatDataTimestamp } from '@shared/dataPresentation'
@@ -133,6 +134,12 @@ export const StrategyDataSection: React.FC<StrategyDataSectionProps> = ({
             以上为上游基础数据快照，不是国服众包实时计数，也不与国服样本直接相加。国服增强的版本、生成时间与达标条目见下方。
           </p>
 
+          {meta.publicSources && (
+            <div>
+              <h3 className="text-sm font-semibold">社区数据源</h3>
+              <SourcePanel meta={meta} prefs={prefs} onPatchPref={onPatchPref} />
+            </div>
+          )}
           <Separator />
 
           <div className="flex items-center justify-between gap-4">

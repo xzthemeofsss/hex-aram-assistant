@@ -41,6 +41,9 @@ export class DataSyncService {
   configureCnStats(options: Parameters<CnOverlayCoordinator['configure']>[0]): void {
     this.cnStats.configure(options)
   }
+  selectStatsHero(id: string): void {
+    this.cnStats.selectHero(id)
+  }
   getCnOverlayStatus() {
     return this.cnStats.status()
   }
@@ -163,8 +166,8 @@ export class DataSyncService {
     })
   }
 
-  getCachedBundleBytes(): Promise<number> {
-    return getCachedBundleBytes()
+  async getCachedBundleBytes(): Promise<number> {
+    return (await getCachedBundleBytes()) + (await this.cnStats.publicCacheBytes())
   }
 
   async clearCachedBundle(): Promise<DatasetMetadata> {
@@ -207,6 +210,7 @@ export class DataSyncService {
   }> {
     return this.enqueue(async () => {
       const before = this.getMeta().cnSnapshot
+      const beforePublic = this.getMeta().publicSources
       if (!manual) void this.refreshCnStats()
       // A corrupt mirror must not stop an independent supplemental refresh.
       const result = await this.syncBase(force).finally(async () => {
@@ -227,10 +231,19 @@ export class DataSyncService {
             snapshot.matches.toLocaleString('zh-CN') +
             ' 场）'
           : ''
+      const sources = meta.publicSources
+      const publicUpdated =
+        sources &&
+        (sources.aramkit.date !== beforePublic?.aramkit.date ||
+          sources.mayhem.date !== beforePublic?.mayhem.date)
+      const extra =
+        manual && sources && this.cnStats.canSync()
+          ? ' · 外部数据源生效 ' + Object.values(sources).filter((s) => s.weight > 0).length + '/2'
+          : ''
       return {
-        updated: result.updated || Boolean(changed),
+        updated: result.updated || Boolean(changed || publicUpdated),
         meta,
-        message: result.message + supplemental
+        message: result.message + supplemental + extra
       }
     })
   }

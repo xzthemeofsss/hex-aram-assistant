@@ -88,7 +88,12 @@
 .desk-scroll td button span{font-size:.69rem}
 .desk-delta{display:inline-block;text-align:center;width:56px;padding:2px;background:color-mix(in srgb,currentColor 8%,transparent);color:var(--desk-red);border-radius:3px}
 .desk-delta[data-positive=true]{color:var(--accent)}
-.desk-table-foot{padding:7px 15px;border-bottom:0}
+.desk-table-foot{padding:7px 15px;border-bottom:0;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.desk-sources{display:flex;align-items:center;gap:5px;white-space:nowrap;font-weight:600;color:var(--accent)}
+.desk-sources:hover{text-decoration:underline}
+button.desk-patch{text-align:left}
+.desk-drawer [data-source]{border-bottom:0}
+.desk-drawer .desk-action{margin-top:14px}
 .desk-drawer,.desk-picker{position:fixed;background:var(--card);color:var(--foreground);border:1px solid var(--border);box-shadow:0 10px 40px #0002;font-size:.81rem;overflow:auto}
 .desk-drawer{width:min(410px,45vw);max-height:none;height:100%;inset:0 0 0 auto}
 .desk-drawer::backdrop,.desk-picker::backdrop{background:#15100959}

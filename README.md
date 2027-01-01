@@ -286,6 +286,15 @@ pnpm manifest:release                     # 生成 release/latest.json 镜像校
 - **统计数据协议**：国服海克斯大乱斗基础统计数据源自 [czgreat/aramhex-data](https://github.com/czgreat/aramhex-data)，遵循 [**CC BY-NC 4.0（署名-非商业性使用 4.0 国际）**](https://creativecommons.org/licenses/by-nc/4.0/deed.zh-hans) 协议，仅限非商业使用；任何二次分发或衍生项目均须遵守上游数据署名与非商业条款。
 - **游戏资产版权**：英雄、装备、海克斯中文描述与图标源自腾讯官方公开图鉴接口与 [CommunityDragon](https://www.communitydragon.org/)，版权归 Riot Games 所有；本项目与 Riot Games / 腾讯无任何隶属、授权或背书关系。
 
+### 对局版的可选统计来源
+
+在「数据 → 数据源」或「设置 → 攻略数据与本地缓存」中可以分别开关两个来源。启用自动同步时，工具仅在空闲时读取公开统计。查看英雄推荐时，可能按英雄编号请求详情。请求不包含召唤师身份或对局记录，切换这两个来源不会打开国服统计上传。
+
+- [ARAMKit](https://aramkit.cn/zh-CN/champions) 提供英雄排行、英雄与海克斯搭配、分轮及装备统计。每 6 小时检查版本清单，按需缓存当前英雄详情。[使用条款](https://aramkit.cn/zh-CN/terms)
+- [Data: MayhemStats](https://mayhemstats.com/) 提供英雄、强化和装备汇总。每 12 小时检查公开补丁文件，用于免费非商业工具。请勿转发原始文件或 API 响应。[数据使用条款](https://mayhemstats.com/data/terms/)
+
+仅在常规模式、全分段且补丁一致时采用。两个来源的样本可能和已有统计重叠，因此只校准概率，不累计场次。ARAMKit 单项至少 200 场，权重上限 25%，MayhemStats 单项至少 100 场，权重上限 5%。校准幅度限制在原胜率上下 1.5 个百分点。上游不可用时沿用同补丁缓存，过期后回到原有统计。清除本地数据缓存也会清除这两份快照。
+
 ### 特别致谢
 - **社区数据与玩家贡献**：感谢 [czgreat/aramhex-data](https://github.com/czgreat/aramhex-data) 长期维护高质量海克斯大乱斗统计数据，感谢每一位通过匿名众包为国服数据贡献样本、在 GitHub Issues 与 QQ 交流群提供实机反馈和脱敏诊断的玩家。
 - **社区衍生项目启发**：感谢开源衍生项目 [OneB1ank/hex-aram-assistant-plus](https://github.com/OneB1ank/hex-aram-assistant-plus) 在局内体验上的探索与思路启发（敌方控制威胁分级、刷新分位量化、团队唯一光环避重与选人阵容维度补强等方向，经 HexBuddy 独立设计与纯只读架构重构融入 `v1.1.11`）。

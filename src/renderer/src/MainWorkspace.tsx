@@ -285,6 +285,8 @@ export const MainWorkspace: React.FC = () => {
 
       {simple && mainView === 'data' ? (
         <DataDesk
+          prefs={ws.prefs}
+          onPatchPref={updatePrefs}
           heroes={ws.heroes}
           augments={ws.augments}
           meta={ws.meta}

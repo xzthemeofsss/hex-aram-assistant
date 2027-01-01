@@ -1,3 +1,4 @@
+import { SourceDrawer, HeroSources } from './SourcePanel'
 import { CatalogIcon } from '@/components/CatalogIcon'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -10,7 +11,13 @@ import {
   Star,
   X
 } from 'lucide-react'
-import type { AugmentMeta, AugmentReverseDetail, DatasetMetadata, HeroMeta } from '@shared/types'
+import type {
+  AugmentMeta,
+  AugmentReverseDetail,
+  DatasetMetadata,
+  HeroMeta,
+  UserPreferences
+} from '@shared/types'
 import type { DeskRanking } from '@shared/desk'
 import { formatDataTimestamp } from '@shared/dataPresentation'
 import { matchesSearchQuery } from '@shared/pinyin'
@@ -33,6 +40,8 @@ function snapshotTime(value: string) {
 }
 
 interface CatalogProps {
+  prefs?: UserPreferences
+  onPatchPref?: (patch: Partial<UserPreferences>) => Promise<boolean>
   heroes: Record<string, HeroMeta>
   augments: Record<string, AugmentMeta>
   meta: DatasetMetadata
@@ -123,6 +132,7 @@ function Drawer({
             </div>
           ))}
         </dl>
+        {isHero && <HeroSources meta={meta} id={row.id} />}
         <section>
           <b>如何理解这条数据</b>
           <p>
@@ -218,6 +228,7 @@ function Drawer({
 
 export function DataDesk(props: CatalogProps) {
   const { heroes, augments, favorites, meta, onSync, syncing } = props
+  const [sourcesOpen, setSourcesOpen] = useState(false)
   const cn = meta.cnSnapshot
   const [heroesFirst, setHeroes] = useState(true)
   const [fav, setFav] = useState(false)
@@ -281,7 +292,13 @@ export function DataDesk(props: CatalogProps) {
     <main className="desk-pad desk-data">
       <section className="desk-sheet">
         <div className="desk-data-toolbar">
-          <div className="desk-patch">
+          <button
+            className="desk-patch"
+            type="button"
+            aria-label="管理数据源"
+            title="管理数据源"
+            onClick={() => setSourcesOpen(true)}
+          >
             <Database size={20} />
             <div>
               <b>Patch {meta.patch}</b>
@@ -289,7 +306,7 @@ export function DataDesk(props: CatalogProps) {
                 {meta.modeLabel} · {meta.activeBand === 'high' ? '高分段' : '全部分段'}
               </small>
             </div>
-          </div>
+          </button>
           <div className="desk-switch">
             {['英雄强度', '海克斯价值'].map((t, i) => (
               <button
@@ -458,13 +475,33 @@ export function DataDesk(props: CatalogProps) {
           )}
         </div>
         <div className="desk-table-foot">
-          已显示 {rows.length} 条 · {cn?.boosted && '近期加权 · '}
-          {heroesFirst
-            ? '较基准为胜率与 50% 的差值'
-            : '样本占比按强化选择次数计算，增益按英雄样本加权'}
-          ，差值单位为百分点
+          <span>
+            已显示 {rows.length} 条 · {cn?.boosted && '近期加权 · '}
+            {heroesFirst
+              ? '较基准为胜率与 50% 的差值'
+              : '样本占比按强化选择次数计算，增益按英雄样本加权'}
+            ，差值单位为百分点
+          </span>
+          {props.prefs && props.onPatchPref && (
+            <button type="button" className="desk-sources" onClick={() => setSourcesOpen(true)}>
+              <Database size={13} />
+              数据源 {meta.publicSources?.aramkit.weight ? ' · ARAMKit' : ''}
+              {meta.publicSources?.mayhem.weight ? ' · MayhemStats' : ''}
+              <ChevronRight size={13} />
+            </button>
+          )}
         </div>
       </section>
+      {sourcesOpen && props.prefs && props.onPatchPref && (
+        <SourceDrawer
+          prefs={props.prefs}
+          meta={meta}
+          onPatchPref={props.onPatchPref}
+          onSync={onSync}
+          syncing={syncing}
+          onClose={() => setSourcesOpen(false)}
+        />
+      )}
       {focus && <Drawer {...props} row={focus} close={() => setFocus(null)} />}
     </main>
   )

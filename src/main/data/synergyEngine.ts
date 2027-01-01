@@ -204,6 +204,7 @@ export function buildHeroDetailGuide(bundle: SeedBundle, heroId: string): HeroDe
       const augGlobalLifts = globalStageLifts.get(augId)
       for (const stage of ['1', '2', '3', '4'] as const) {
         const hit = heroStageMap?.[stage]?.find((row) => row[0] === augId)
+        const kit = bundle.kitStages?.[heroId + ':' + stage + ':' + augId]
         if (hit && hasValidCounts(hit[1], hit[2]) && hit[1] >= 15) {
           const stageWr = cnRate(
             bundle,
@@ -214,6 +215,13 @@ export function buildHeroDetailGuide(bundle: SeedBundle, heroId: string): HeroDe
             games: hit[1],
             winRate: Number(stageWr.toFixed(4)),
             deltaWinRate: Number((stageWr - hero.smoothedWinRate).toFixed(4)),
+            empirical: true
+          }
+        } else if (kit) {
+          stageStats[stage] = {
+            games: kit[0],
+            winRate: kit[1],
+            deltaWinRate: Number((kit[1] - hero.smoothedWinRate).toFixed(4)),
             empirical: true
           }
         } else if (augGlobalLifts?.[stage]) {

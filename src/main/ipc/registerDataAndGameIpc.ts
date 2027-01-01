@@ -103,9 +103,10 @@ export function registerDataAndGameplayIpc(): void {
   ipcMain.handle('data:desk-assessment', (_, heroId: string, picked: string[], offered: string[]) =>
     evaluateDesk(syncService.getBundle(), heroId, picked, offered)
   )
-  ipcMain.handle('data:get-hero-guide', (_, heroId: string) =>
-    buildHeroDetailGuide(syncService.getBundle(), heroId)
-  )
+  ipcMain.handle('data:get-hero-guide', (_, heroId: string) => {
+    syncService.selectStatsHero(heroId)
+    return buildHeroDetailGuide(syncService.getBundle(), heroId)
+  })
   ipcMain.handle(
     'data:simulate-hero-synergy',
     (
