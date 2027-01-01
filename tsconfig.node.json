@@ -36,6 +36,7 @@
   "exclude": [
     "tests/diagnosticReportsUi.test.tsx",
     "tests/settingsSave.batch3.test.tsx",
+    "tests/simpleUi.test.tsx",
     "tests/commandPalette.v106.test.tsx",
     "tests/fountainItemStrip.tier1.test.tsx",
     "tests/hudCalibration.v106.test.tsx",

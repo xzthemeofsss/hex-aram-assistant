@@ -184,8 +184,15 @@ body {
   }
 }
 
+.app-titlebar[data-simple="true"] .titlebar-search {
+  display: flex;
+  max-width: 14rem;
+}
+
 @media (max-width: 1100px) {
-  .app-titlebar .titlebar-tab-label {
+  .app-titlebar[data-simple="true"] .titlebar-search,
+  .app-titlebar .simple-overlay-label,
+  .app-titlebar:not([data-simple="true"]) .titlebar-tab-label {
     display: none;
   }
 }

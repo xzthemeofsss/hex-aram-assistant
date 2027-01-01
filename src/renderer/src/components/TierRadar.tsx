@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
 interface TierRadarProps {
+  simple?: boolean
   heroes: Record<string, HeroMeta>
   selectedHeroId: string | null
   liveHeroId?: string | null
@@ -35,6 +36,7 @@ export const TIER_STYLE: Record<TierGrade, string> = {
 }
 
 export const TierRadar: React.FC<TierRadarProps> = ({
+  simple,
   heroes,
   selectedHeroId,
   liveHeroId = null,
@@ -45,14 +47,16 @@ export const TierRadar: React.FC<TierRadarProps> = ({
   const [query, setQuery] = useState('')
   const [role, setRole] = useState<'all' | 'fav' | HeroRole>('all')
 
+  const activeRole = simple && role !== 'fav' ? 'all' : role
   const favSet = useMemo(() => new Set(favoriteHeroIds), [favoriteHeroIds])
   const liveHero = liveHeroId ? (heroes[liveHeroId] ?? null) : null
 
   const filteredHeroes = useMemo(() => {
     return Object.values(heroes)
       .filter((h) => {
-        if (role === 'fav' && !favSet.has(h.id)) return false
-        if (role !== 'all' && role !== 'fav' && !h.roles.includes(role)) return false
+        if (activeRole === 'fav' && !favSet.has(h.id)) return false
+        if (activeRole !== 'all' && activeRole !== 'fav' && !h.roles.includes(activeRole))
+          return false
         return matchesSearchQuery(query, {
           name: `${h.name} ${h.title} ${h.alias}`,
           pinyinFull: h.pinyinFull,
@@ -60,45 +64,68 @@ export const TierRadar: React.FC<TierRadarProps> = ({
         })
       })
       .sort((a, b) => b.smoothedWinRate - a.smoothedWinRate)
-  }, [heroes, query, role, favSet])
+  }, [heroes, query, activeRole, favSet])
 
   return (
-    <aside className="w-56 lg:w-64 xl:w-68 shrink-0 border-r border-primary/18 bg-[#080e1a] flex flex-col min-h-0 h-full">
+    <aside
+      aria-label="英雄列表"
+      className={`${simple ? 'w-53 xl:w-60' : 'w-56 lg:w-64 xl:w-68'} shrink-0 border-r border-primary/18 bg-[#080e1a] flex flex-col min-h-0 h-full`}
+    >
       <div className="p-3 flex flex-col gap-2.5 border-b border-white/[0.06] bg-[#0a111f]">
         <div className="relative">
           <Search className="size-3.5 text-primary/75 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="搜英雄 / 外号 / 拼音"
+            aria-label="搜索英雄"
+            placeholder={simple ? '英雄名 / 拼音' : '搜英雄 / 外号 / 拼音'}
             className="h-7.5 pl-8 pr-2.5 bg-[#0f192b] border-primary/20 placeholder:text-[#7f93ad]"
           />
         </div>
 
-        <ToggleGroup
-          value={[role]}
-          onValueChange={(vals) => {
-            const next = vals[0] as 'all' | 'fav' | HeroRole | undefined
-            if (next) setRole(next)
-          }}
-          className="grid grid-cols-8 w-full gap-0.5 bg-[#060b14] p-0.5 border-white/[0.06]"
-        >
-          {COMPACT_FILTERS.map((rf) => (
-            <ToggleGroupItem
-              key={rf.key}
-              value={rf.key}
-              className="px-0 py-1 text-2xs justify-center"
+        {simple ? (
+          <div className="flex items-center justify-between">
+            <span className="text-2xs text-muted-foreground">
+              {activeRole === 'fav' ? '我的收藏' : '全部英雄'} · {filteredHeroes.length}
+            </span>
+            <Button
+              size="xs"
+              variant={activeRole === 'fav' ? 'secondary' : 'ghost'}
+              aria-pressed={activeRole === 'fav'}
+              onClick={() => setRole(activeRole === 'fav' ? 'all' : 'fav')}
             >
-              {rf.label}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
+              <Star className={activeRole === 'fav' ? 'fill-primary text-primary' : ''} />
+              收藏
+            </Button>
+          </div>
+        ) : (
+          <ToggleGroup
+            value={[role]}
+            onValueChange={(vals) => {
+              const next = vals[0] as 'all' | 'fav' | HeroRole | undefined
+              if (next) setRole(next)
+            }}
+            className="grid grid-cols-8 w-full gap-0.5 bg-[#060b14] p-0.5 border-white/[0.06]"
+          >
+            {COMPACT_FILTERS.map((rf) => (
+              <ToggleGroupItem
+                key={rf.key}
+                value={rf.key}
+                className="px-0 py-1 text-2xs justify-center"
+              >
+                {rf.label}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+        )}
       </div>
 
-      <div className="px-3.5 py-1.5 border-b border-white/[0.05] bg-[#070c16] flex items-center justify-between text-[11px] text-muted-foreground tabular-nums">
-        <span>英雄胜率梯队</span>
-        <span>{filteredHeroes.length} 位</span>
-      </div>
+      {!simple && (
+        <div className="px-3.5 py-1.5 border-b border-white/[0.05] bg-[#070c16] flex items-center justify-between text-[11px] text-muted-foreground tabular-nums">
+          <span>英雄胜率梯队</span>
+          <span>{filteredHeroes.length} 位</span>
+        </div>
+      )}
 
       {liveHero && selectedHeroId !== liveHero.id && (
         <button
@@ -122,11 +149,41 @@ export const TierRadar: React.FC<TierRadarProps> = ({
         </button>
       )}
 
+      {filteredHeroes.length === 0 && (
+        <p className="px-3 py-6 text-center text-xs text-muted-foreground">
+          {query ? '没有匹配的英雄' : '还没有收藏英雄'}
+        </p>
+      )}
       <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain divide-y divide-white/[0.04]">
         {filteredHeroes.map((hero, index) => {
           const isSelected = hero.id === selectedHeroId
           const isLive = hero.id === liveHeroId
           const isFav = favSet.has(hero.id)
+          if (simple) {
+            return (
+              <button
+                type="button"
+                key={hero.id}
+                className={`flex h-12 w-full items-center gap-2.5 border-l-2 px-3 text-xs cursor-pointer focus-visible:ring-inset focus-visible:ring-1 focus-visible:ring-ring ${isSelected ? 'border-l-primary bg-secondary text-secondary-foreground' : 'border-l-transparent hover:bg-white/5'}`}
+                aria-pressed={isSelected}
+                onClick={() => onSelectHero(hero.id)}
+              >
+                <img
+                  src={hero.avatarUrl}
+                  alt=""
+                  loading="lazy"
+                  className="size-7 shrink-0 rounded-md object-cover"
+                />
+                <span className="truncate">{hero.name}</span>
+                {isLive && (
+                  <Crosshair aria-label="对局中" className="size-3 shrink-0 text-accent" />
+                )}
+                <span className="ml-auto tabular-nums text-muted-foreground">
+                  {(hero.smoothedWinRate * 100).toFixed(1)}%
+                </span>
+              </button>
+            )
+          }
           return (
             <div
               key={hero.id}

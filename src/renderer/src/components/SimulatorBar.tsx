@@ -16,10 +16,13 @@ import {
 import type { AppUpdateState, GameLiveState, MainViewTab } from '@shared/types'
 import { modeRestriction } from '@shared/gameMode'
 import { Button } from '@/components/ui/button'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Kbd } from '@/components/ui/kbd'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
 interface SimulatorBarProps {
+  simple?: boolean
+  onChangeSimple?: (simple: boolean) => void
   gameState: GameLiveState
   commandShortcut: string
   updateState: AppUpdateState | null
@@ -34,6 +37,8 @@ interface SimulatorBarProps {
 }
 
 export const SimulatorBar: React.FC<SimulatorBarProps> = ({
+  simple,
+  onChangeSimple,
   gameState,
   commandShortcut,
   updateState,
@@ -94,6 +99,7 @@ export const SimulatorBar: React.FC<SimulatorBarProps> = ({
 
   return (
     <header
+      data-simple={simple}
       onDoubleClick={() => {
         if (!isMac) window.hexbuddy.toggleMaximizeMain()
       }}
@@ -123,15 +129,15 @@ export const SimulatorBar: React.FC<SimulatorBarProps> = ({
             <TabsList>
               <TabsTrigger value="heroes" title="英雄攻略图鉴" aria-label="英雄攻略图鉴">
                 <Compass />
-                <span className="titlebar-tab-label">英雄攻略图鉴</span>
+                <span className="titlebar-tab-label">{simple ? '英雄' : '英雄攻略图鉴'}</span>
               </TabsTrigger>
               <TabsTrigger value="augments" title="海克斯百科反查" aria-label="海克斯百科反查">
                 <BookMarked />
-                <span className="titlebar-tab-label">海克斯百科反查</span>
+                <span className="titlebar-tab-label">{simple ? '海克斯' : '海克斯百科反查'}</span>
               </TabsTrigger>
               <TabsTrigger value="settings" title="助手设置" aria-label="助手设置">
                 <Settings />
-                <span className="titlebar-tab-label">助手设置</span>
+                <span className="titlebar-tab-label">{simple ? '设置' : '助手设置'}</span>
                 {updateState?.hasUpdate && (
                   <span className="size-1.5 rounded-full bg-accent shadow-[0_0_6px_#12d8c8]" />
                 )}
@@ -166,6 +172,23 @@ export const SimulatorBar: React.FC<SimulatorBarProps> = ({
       {/* Right: Action Buttons + Custom Frameless Window Controls on Windows/Linux */}
       <div className="app-no-drag flex shrink-0 items-center h-full">
         <div className="flex items-center gap-1.5 pr-2">
+          {onChangeSimple && (
+            <ToggleGroup
+              aria-label="界面模式"
+              className="mr-2"
+              value={[simple ? 'simple' : 'full']}
+              onValueChange={([mode]) => {
+                if (mode) onChangeSimple(mode === 'simple')
+              }}
+            >
+              <ToggleGroupItem value="simple" title="精简英雄攻略和选牌浮窗">
+                精简
+              </ToggleGroupItem>
+              <ToggleGroupItem value="full" title="查看全部筛选、流派和装备数据">
+                完整
+              </ToggleGroupItem>
+            </ToggleGroup>
+          )}
           {(gameState.connectionMode === 'lcu-champ-select' ||
             gameState.connectionMode === 'disconnected') &&
             onRefreshChampSelectHud && (
@@ -268,7 +291,9 @@ export const SimulatorBar: React.FC<SimulatorBarProps> = ({
             aria-label="开关原位 HUD"
           >
             <Eye data-icon="inline-start" />
-            <span className="titlebar-action-label">开关原位 HUD</span>
+            <span className={simple ? 'simple-overlay-label' : 'titlebar-action-label'}>
+              {simple ? '局内浮窗' : '开关原位 HUD'}
+            </span>
           </Button>
         </div>
 

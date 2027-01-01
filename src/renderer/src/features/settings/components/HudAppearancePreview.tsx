@@ -102,6 +102,7 @@ export function HudAppearancePreview({ prefs }: { prefs: UserPreferences }) {
             isTrap={false}
             opacityMode={prefs.overlayOpacity}
             densityMode={prefs.hudDensity}
+            simple={prefs.simpleUi}
           />
           {prefs.badgePosition === 'top' && cardPlaceholder}
         </div>

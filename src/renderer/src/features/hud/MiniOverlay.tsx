@@ -501,6 +501,7 @@ export const MiniOverlay: React.FC = () => {
           badgeAtBottom={badgeAtBottom}
           opacityMode={opacityMode}
           densityMode={densityMode}
+          simple={prefs?.simpleUi}
           clientEffective={clientEffective}
           cardBoxes={cardBoxes}
           useMeasuredCardCenters={!isSimulator || Boolean(customScreenshot)}

@@ -23,6 +23,7 @@ const LEGACY_CN_STATS_ENDPOINTS = new Set([
 export const DEFAULT_USER_PREFERENCES: UserPreferences = {
   schemaVersion: CURRENT_CONFIG_SCHEMA_VERSION,
   uiFontScale: 'comfortable',
+  simpleUi: true,
   favoriteHeroIds: [],
   overlayOpacity: 'solid',
   hudScale: 1,
@@ -209,6 +210,7 @@ export function sanitizeUserPreferences(raw: unknown): UserPreferences {
   return {
     schemaVersion: CURRENT_CONFIG_SCHEMA_VERSION,
     uiFontScale,
+    simpleUi: asBool(src.simpleUi, true),
     favoriteHeroIds,
     overlayOpacity,
     hudScale,

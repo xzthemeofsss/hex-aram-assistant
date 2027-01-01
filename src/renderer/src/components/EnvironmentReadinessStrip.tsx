@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import type {
+  AppSettings,
   DiagnosticSummary,
   GameLiveState,
   SettingsSectionId,
@@ -8,6 +9,7 @@ import type {
 } from '@shared/types'
 
 interface EnvironmentReadinessStripProps {
+  shortcuts?: Pick<AppSettings, 'shortcutOcr' | 'shortcutOverlay'>
   gameState: GameLiveState
   prefs: UserPreferences
   onOpenSettings: (section: SettingsSectionId, focus?: 'ocr' | 'diagnostics') => void
@@ -79,6 +81,7 @@ function ocrReadiness(summary: DiagnosticSummary): { label: string; tone: Readin
 
 export const EnvironmentReadinessStrip: React.FC<EnvironmentReadinessStripProps> = ({
   gameState,
+  shortcuts,
   onOpenSettings
 }) => {
   const diagnosticKey = `${gameState.connectionMode}:${Boolean(gameState.lcuClientConnected)}:${gameState.candidateAugmentIds.length > 0 ? 1 : 0}`
@@ -191,6 +194,42 @@ export const EnvironmentReadinessStrip: React.FC<EnvironmentReadinessStripProps>
     : ocr.label === '内置识屏可用' || ocr.label === '内置识屏就绪'
       ? `未检测到系统 WinRT 简体中文识屏组件，已自动启用内置 Tesseract 识屏（不影响使用）。${summary.ocrEngineSummary}`
       : summary.ocrEngineSummary
+  const hasWarning =
+    diagnostics.phase === 'failed' ||
+    hasWin32NativeError ||
+    summary?.leagueElevatedMismatch ||
+    displayTone === 'warning' ||
+    liveModeStatus === 'unsupported' ||
+    ocr.tone === 'warning' ||
+    ocr.tone === 'error'
+
+  if (shortcuts && !hasWarning) {
+    return (
+      <footer className="flex h-9 shrink-0 items-center justify-between gap-3 border-t border-white/10 bg-card px-3 text-2xs text-muted-foreground">
+        <Button
+          size="xs"
+          variant="ghost"
+          title="查看环境自检"
+          onClick={() => onOpenSettings('about', 'diagnostics')}
+        >
+          <span
+            className={`size-1.5 rounded-full ${connectionTone === 'ready' ? 'bg-accent' : 'bg-primary'}`}
+          />
+          {connectionLabel}
+        </Button>
+        <Button
+          size="xs"
+          variant="ghost"
+          className="gap-4"
+          title="修改快捷键"
+          onClick={() => onOpenSettings('hotkeys', 'ocr')}
+        >
+          <span>显示浮窗　{shortcuts.shortcutOverlay || '未绑定'}</span>
+          <span>识别选牌　{shortcuts.shortcutOcr || '未绑定'}</span>
+        </Button>
+      </footer>
+    )
+  }
   const capsuleClass =
     'inline-flex shrink-0 items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] leading-none transition-colors hover:border-primary/40'
 

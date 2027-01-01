@@ -27,6 +27,7 @@
     "tests/helpers/reactTreeUtils.ts",
     "tests/diagnosticReportsUi.test.tsx",
     "tests/settingsSave.batch3.test.tsx",
+    "tests/simpleUi.test.tsx",
     "tests/commandPalette.v106.test.tsx",
     "tests/hudCalibration.v106.test.tsx",
     "tests/heroGuideAndTierRadar.v106.test.tsx",

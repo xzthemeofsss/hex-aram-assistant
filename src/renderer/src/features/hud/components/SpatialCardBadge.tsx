@@ -14,6 +14,7 @@ interface SpatialCardBadgeProps {
   pickHint?: PickDiscrepancyHint | null
   opacityMode: OverlayOpacityMode
   densityMode: HudDensityMode
+  simple?: boolean
 }
 
 function formatSampleTag(statistics: SpatialCardBadgeProps['ev']['statistics']): {
@@ -41,7 +42,8 @@ export const SpatialCardBadge: React.FC<SpatialCardBadgeProps> = ({
   hasDreamAlternative = false,
   pickHint = null,
   opacityMode,
-  densityMode
+  densityMode,
+  simple
 }) => {
   isBest = isBest && ev.isRecommendedPick && !ev.excluded && !ev.referenceOnly
   const resolvedSecondaryKind =
@@ -49,6 +51,7 @@ export const SpatialCardBadge: React.FC<SpatialCardBadgeProps> = ({
       ? (secondaryHighlightKind ?? (isDreamAlternative ? 'dream' : null))
       : null
   const hasSecondaryHighlight = resolvedSecondaryKind !== null
+  const brief = simple && densityMode === 'compact'
   const surfaceClass =
     opacityMode === 'clear'
       ? isBest
@@ -166,47 +169,62 @@ export const SpatialCardBadge: React.FC<SpatialCardBadgeProps> = ({
         </div>
       </div>
 
-      <div className="flex items-start justify-between gap-1.5 text-xs">
-        <span
-          className={`font-semibold flex items-start gap-1 min-w-0 leading-snug break-words ${
-            ev.comboName
-              ? 'text-amber-300'
-              : isBest
-                ? 'text-[#5CF2E5]'
-                : isTrap
-                  ? 'text-rose-300'
-                  : 'text-[#F3DC9E]'
-          }`}
-        >
-          {ev.comboName && <Sparkles className="w-3 h-3 mt-0.5 shrink-0" />}
-          <span className="break-words">{ev.primaryTag}</span>
-        </span>
-
-        <div className="flex items-center gap-1 shrink-0 pt-0.5">
-          <span
-            className={`text-[10px] px-1.5 py-0.5 rounded font-medium tabular-nums ${sampleBadge.tone}`}
-          >
-            {statistics && ev.lowSampleRelative ? '低样本' : sampleBadge.text}
+      {brief ? (
+        <div className="flex items-start justify-between gap-2 text-xs leading-snug">
+          <span className="min-w-0 break-words text-slate-100">
+            {isTrap || ev.hasConflict || ev.excluded
+              ? ev.primaryTag
+              : ev.actionDirective || ev.primaryTag}
           </span>
+          {!ev.excluded && statistics && (ev.lowSampleRelative || statistics.lowSample) && (
+            <span className="shrink-0 text-amber-300">低样本</span>
+          )}
         </div>
-      </div>
+      ) : (
+        <>
+          <div className="flex items-start justify-between gap-1.5 text-xs">
+            <span
+              className={`font-semibold flex items-start gap-1 min-w-0 leading-snug break-words ${
+                ev.comboName
+                  ? 'text-amber-300'
+                  : isBest
+                    ? 'text-[#5CF2E5]'
+                    : isTrap
+                      ? 'text-rose-300'
+                      : 'text-[#F3DC9E]'
+              }`}
+            >
+              {ev.comboName && <Sparkles className="w-3 h-3 mt-0.5 shrink-0" />}
+              <span className="break-words">{ev.primaryTag}</span>
+            </span>
 
-      {(ev.funSignal || ev.actionDirective) && (
-        <div
-          data-hud-role="card-feature"
-          className="min-w-0 text-[11px] font-semibold leading-snug break-words"
-        >
-          {ev.funSignal && (
-            <span className="inline-block align-baseline mr-1.5 rounded bg-amber-500/15 px-1 text-amber-300">
-              {ev.funSignal.label}
-            </span>
+            <div className="flex items-center gap-1 shrink-0 pt-0.5">
+              <span
+                className={`text-[10px] px-1.5 py-0.5 rounded font-medium tabular-nums ${sampleBadge.tone}`}
+              >
+                {statistics && ev.lowSampleRelative ? '低样本' : sampleBadge.text}
+              </span>
+            </div>
+          </div>
+
+          {(ev.funSignal || ev.actionDirective) && (
+            <div
+              data-hud-role="card-feature"
+              className="min-w-0 text-[11px] font-semibold leading-snug break-words"
+            >
+              {ev.funSignal && (
+                <span className="inline-block align-baseline mr-1.5 rounded bg-amber-500/15 px-1 text-amber-300">
+                  {ev.funSignal.label}
+                </span>
+              )}
+              {ev.actionDirective && (
+                <span className={isTrap ? 'text-rose-200' : 'text-[#5CF2E5]'}>
+                  {ev.actionDirective}
+                </span>
+              )}
+            </div>
           )}
-          {ev.actionDirective && (
-            <span className={isTrap ? 'text-rose-200' : 'text-[#5CF2E5]'}>
-              {ev.actionDirective}
-            </span>
-          )}
-        </div>
+        </>
       )}
       {densityMode === 'detailed' && (ev.situationReasons[0] || ev.routePreview) && (
         <div

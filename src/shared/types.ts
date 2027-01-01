@@ -282,6 +282,7 @@ export interface HudAnchorPosition {
 export interface UserPreferences {
   schemaVersion: number
   uiFontScale: UiFontScale
+  simpleUi?: boolean
   favoriteHeroIds: string[]
   overlayOpacity: OverlayOpacityMode
   hudScale: number

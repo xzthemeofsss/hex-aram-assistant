@@ -21,7 +21,7 @@ import type {
   UserPreferences
 } from '@shared/types'
 
-interface HeroGuideProps {
+export interface HeroGuideProps {
   guide: HeroDetailGuide
   augments: Record<string, AugmentMeta>
   items: Record<string, ItemMeta>

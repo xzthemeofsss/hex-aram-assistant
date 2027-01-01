@@ -2,6 +2,7 @@ import React, { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { SimulatorBar } from './components/SimulatorBar'
 import { TierRadar } from './components/TierRadar'
 import { HeroGuide } from './components/HeroGuide'
+import { HeroOverview } from './components/HeroOverview'
 import { EnvironmentReadinessStrip } from './components/EnvironmentReadinessStrip'
 import { UpdatePromptDialog } from './components/UpdatePromptDialog'
 import { shouldOpenStartupUpdatePrompt } from '@shared/updatePrompt'
@@ -123,6 +124,8 @@ export const MainWorkspace: React.FC = () => {
     )
   }
 
+  const simple = ws.prefs.simpleUi !== false
+  const Guide = simple ? HeroOverview : HeroGuide
   const isHeroFav = ws.selectedHeroId ? ws.prefs.favoriteHeroIds.includes(ws.selectedHeroId) : false
   const isMac = navigator.userAgent.includes('Mac')
   const updatePrefs = async (patch: Partial<typeof ws.prefs>): Promise<boolean> => {
@@ -153,6 +156,8 @@ export const MainWorkspace: React.FC = () => {
       }`}
     >
       <SimulatorBar
+        simple={simple}
+        onChangeSimple={(simpleUi) => void updatePrefs({ simpleUi })}
         commandShortcut={ws.settings.shortcutCommand}
         gameState={ws.gameState}
         updateState={ws.updateState}
@@ -303,6 +308,7 @@ export const MainWorkspace: React.FC = () => {
       ) : (
         <div className="flex-1 flex min-h-0">
           <TierRadar
+            simple={simple}
             heroes={ws.heroes}
             selectedHeroId={ws.selectedHeroId}
             liveHeroId={ws.liveHeroId}
@@ -312,7 +318,8 @@ export const MainWorkspace: React.FC = () => {
           />
 
           {ws.heroGuide ? (
-            <HeroGuide
+            <Guide
+              key={simple ? ws.heroGuide.hero.id : undefined}
               guide={ws.heroGuide}
               augments={ws.augments}
               items={ws.items}
@@ -376,6 +383,7 @@ export const MainWorkspace: React.FC = () => {
       ) : null}
 
       <EnvironmentReadinessStrip
+        shortcuts={simple ? ws.settings : undefined}
         gameState={ws.gameState}
         prefs={ws.prefs}
         onOpenSettings={(section, focus) => {

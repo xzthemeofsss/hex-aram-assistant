@@ -50,6 +50,7 @@ interface HudSpatialBadgesLayerProps {
   badgeAtBottom: boolean
   opacityMode: OverlayOpacityMode
   densityMode: HudDensityMode
+  simple?: boolean
   clientEffective: WindowBoundsRect
   cardBoxes: GameAugmentCardBox[]
   useMeasuredCardCenters?: boolean
@@ -108,6 +109,7 @@ export const HudSpatialBadgesLayer: React.FC<HudSpatialBadgesLayerProps> = ({
   badgeAtBottom,
   opacityMode,
   densityMode,
+  simple,
   clientEffective,
   cardBoxes,
   useMeasuredCardCenters = true,
@@ -569,6 +571,7 @@ export const HudSpatialBadgesLayer: React.FC<HudSpatialBadgesLayerProps> = ({
                     pickHint={discrepancyHints.get(slot.augmentId) ?? null}
                     opacityMode={opacityMode}
                     densityMode={densityMode}
+                    simple={simple}
                   />
                 </div>
               )
