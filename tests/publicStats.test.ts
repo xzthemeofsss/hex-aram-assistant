@@ -309,6 +309,33 @@ describe('公开统计来源', () => {
     expect(requested).toHaveLength(5)
   })
 
+  it('启动时恢复已缓存的英雄不会推迟其他英雄的空闲预载', async () => {
+    const s = scenario()
+    s.prefs.enableMayhemStats = false
+    s.prefs.favoriteHeroIds = ['99']
+    const full = { ...base, heroes: { ...base.heroes, '99': seed.heroes['99'] } }
+    const rows = [157, 99].map((id) => ({ id, sampleCount: 5000, winRate: 0.5 }))
+    const kit = parseKit(kitVersion(versions, '16.24'), { rows }, dict, full)
+    kit.details['157'] = parseKitDetail(
+      { ...hero, champion: { id: 157, stats: rows[0] } },
+      '157',
+      kit
+    )
+    await writeFile(join(directory, 'public-aramkit.json'), JSON.stringify(kit))
+    const request = vi.fn(async () =>
+      Response.json({ ...hero, champion: { id: 99, stats: rows[1] } })
+    )
+    vi.stubGlobal('fetch', request)
+    await s.c.applyBase(full)
+    s.allow()
+    await s.c.refresh()
+    await vi.advanceTimersByTimeAsync(1000)
+    s.c.selectHero('157')
+    await vi.advanceTimersByTimeAsync(59_000)
+    expect(request).toHaveBeenCalledTimes(1)
+    await vi.waitFor(() => expect(s.get().meta.publicSources?.aramkit.details).toBe(2))
+  })
+
   it('空闲预载遵守自动同步、来源开关与选人暂停，手动同步不批量预载', async () => {
     const s = scenario()
     const request = vi.fn(async (url: string) => Response.json(fixture(url)))

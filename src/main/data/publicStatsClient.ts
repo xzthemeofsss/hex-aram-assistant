@@ -299,7 +299,8 @@ export class PublicStatsClient {
             !signal.aborted &&
             this.options.canSync() &&
             this.enabled('aramkit') &&
-            this.selected === selected &&
+            // Restoring an already cached selection does not need a foreground request.
+            (this.selected === selected || (idle && !!feed.details[this.selected])) &&
             this.feeds.aramkit === feed &&
             (this.options.preferences().autoSyncDataOnBoot || (manual && !idle))
           if (
