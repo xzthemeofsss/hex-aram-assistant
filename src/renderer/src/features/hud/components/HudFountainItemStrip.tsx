@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useState } from 'react'
 import type { ItemMeta, TacticalAdvice } from '@shared/types'
 import { inventoryHasItem, nextBuildStep } from '@shared/hudAdviceProjection'
 import { shopItemSearchLabel } from '@shared/shopSearch'
@@ -7,12 +7,33 @@ interface HudFountainItemStripProps {
   advice: TacticalAdvice
   items: Record<string, ItemMeta>
   currentItemIds?: readonly string[]
+  simple?: boolean
+}
+
+function ItemIcon({ item }: { item: ItemMeta }) {
+  const [failedIcon, setFailedIcon] = useState('')
+  return item.iconUrl && failedIcon !== item.iconUrl ? (
+    <img
+      src={item.iconUrl}
+      alt={item.name}
+      className="h-7 w-7 shrink-0 rounded"
+      onError={() => setFailedIcon(item.iconUrl)}
+    />
+  ) : (
+    <span
+      className="grid h-7 w-7 shrink-0 place-items-center rounded bg-white/10 text-[11px]"
+      aria-label={item.name}
+    >
+      {item.name.slice(0, 2)}
+    </span>
+  )
 }
 
 export const HudFountainItemStrip: React.FC<HudFountainItemStripProps> = ({
   advice,
   items,
-  currentItemIds = []
+  currentItemIds = [],
+  simple
 }) => {
   const nextStep = nextBuildStep(advice, currentItemIds, items)
   const nextItem = nextStep ? items[nextStep.itemId] : undefined
@@ -42,10 +63,29 @@ export const HudFountainItemStrip: React.FC<HudFountainItemStripProps> = ({
         <div
           data-hud-role="fountain-next-item"
           title={nextStep.reason}
-          className="flex min-w-0 shrink items-center gap-1.5 rounded border-2 border-[#5CF2E5] px-1 text-[#5CF2E5]"
+          className={`flex min-w-0 shrink items-center gap-1.5 border-2 px-1 ${
+            simple
+              ? 'flex-1 border-[#e3b95c] py-0.5 text-[#f1cc7b] bg-[#d6a950]/10'
+              : 'rounded border-[#5CF2E5] text-[#5CF2E5]'
+          }`}
         >
-          <img src={nextItem.iconUrl} alt={nextItem.name} className="h-7 w-7 shrink-0 rounded" />
-          <span className="truncate text-[11px] font-semibold">下件：{nextItem.name}</span>
+          {simple ? (
+            <ItemIcon item={nextItem} />
+          ) : (
+            <img src={nextItem.iconUrl} alt={nextItem.name} className="h-7 w-7 shrink-0 rounded" />
+          )}
+          <span className="min-w-0">
+            {simple && (
+              <span className="block text-[10px] leading-tight text-[#b9c4be]">
+                {nextStep.sourceTag}
+              </span>
+            )}
+            <span
+              className={`block truncate font-semibold ${simple ? 'text-[12px]' : 'text-[11px]'}`}
+            >
+              下件：{nextItem.name}
+            </span>
+          </span>
         </div>
       )}
       <div
@@ -68,7 +108,11 @@ export const HudFountainItemStrip: React.FC<HudFountainItemStripProps> = ({
               title={`${shopItemSearchLabel(item.name)}；${step.reason}`}
               className={`relative shrink-0 rounded border-2 ${emphasis}`}
             >
-              <img src={item.iconUrl} alt={item.name} className="h-7 w-7 rounded" />
+              {simple ? (
+                <ItemIcon item={item} />
+              ) : (
+                <img src={item.iconUrl} alt={item.name} className="h-7 w-7 rounded" />
+              )}
               {step.owned && (
                 <span className="absolute bottom-0 right-0 text-xs text-emerald-200">✓</span>
               )}

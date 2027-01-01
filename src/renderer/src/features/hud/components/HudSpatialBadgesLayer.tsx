@@ -24,6 +24,8 @@ import type {
 import type { AllyTeamGapKind } from '@shared/tacticalTypes'
 import { resolveBenchBadgeSurface } from '../hudConstants'
 import { SpatialCardBadge } from './SpatialCardBadge'
+import { CombatPickedAugments } from '../combat/CombatScoreCard'
+import { combatChoice } from '../combat/combatScore'
 import { HudChampSelectBriefCard } from './HudChampSelectBriefCard'
 import { HudSubsetCardCompare } from './HudSubsetCardCompare'
 import { HudChampSelectActionPanel } from './HudChampSelectActionPanel'
@@ -146,6 +148,12 @@ export const HudSpatialBadgesLayer: React.FC<HudSpatialBadgesLayerProps> = ({
   })
   const partialOffer =
     isIncompleteOffer(gameState) || visibleEvals.length !== gameState.candidateAugmentIds.length
+  const picked =
+    simple && hasThreePick
+      ? gameState.pickedAugmentIds.map((id) => augments[id]).filter(Boolean)
+      : []
+  const choice = simple && hasThreePick ? combatChoice(gameState) : undefined
+  const reroll = !partialOffer && advice?.rerollAdvice
   const champSelectSessionKey =
     `${isChampSelect ? 'champ-select' : 'other'}:${gameState.connectionMode}:` +
     (gameState.modeSupport?.gameId ?? gameState.simulatorScene ?? '')
@@ -398,6 +406,7 @@ export const HudSpatialBadgesLayer: React.FC<HudSpatialBadgesLayerProps> = ({
 
       {isChampSelect && enableBenchBadges && !gameState.myHeroId && subsetCards.length > 0 && (
         <HudSubsetCardCompare
+          simple={simple}
           candidates={subsetCards}
           heroes={heroes}
           clientEffective={clientEffective}
@@ -422,6 +431,8 @@ export const HudSpatialBadgesLayer: React.FC<HudSpatialBadgesLayerProps> = ({
 
       {isChampSelect && Boolean(gameState.myHeroId) && (
         <HudChampSelectBriefCard
+          simple={simple}
+          gameState={gameState}
           brief={advice?.champSelectBrief}
           hero={gameState.myHeroId ? heroes[gameState.myHeroId] : undefined}
           benchList={benchList}
@@ -484,9 +495,10 @@ export const HudSpatialBadgesLayer: React.FC<HudSpatialBadgesLayerProps> = ({
 
       {hasThreePick && enableThreePickBadges && (
         <div className="absolute inset-0 pointer-events-none z-30">
-          {!partialOffer && advice?.rerollAdvice && cardBoxes.length > 0 && (
+          {(reroll || picked.length > 0) && cardBoxes.length > 0 && (
             <div
-              title={advice.rerollAdvice.limitation}
+              title={reroll ? reroll.limitation : undefined}
+              data-hud-capture-mask="1"
               style={{
                 left: `${Math.round(viewportW / 2 + (offsetX / 100) * viewportW)}px`,
                 top: `${
@@ -500,23 +512,32 @@ export const HudSpatialBadgesLayer: React.FC<HudSpatialBadgesLayerProps> = ({
                 transform: `translateX(-50%) scale(${hudUiScale})`,
                 transformOrigin: 'top center'
               }}
-              className={`absolute px-3 py-1 rounded-lg border shadow-xl flex items-center gap-1.5 text-[11.5px] font-semibold whitespace-normal text-center ${
-                advice.rerollAdvice.shouldReroll
-                  ? 'bg-[#28120B]/94 border-amber-400/75 text-amber-200'
-                  : 'bg-[#081924]/92 border-[#0AC8B9]/55 text-[#E2F7F5]'
+              className={`absolute px-3 py-1 border shadow-xl flex items-center gap-1.5 text-[11.5px] font-semibold whitespace-normal text-center ${
+                simple
+                  ? 'w-max bg-[#131c1b]/95 border-[#c7a668]/65 text-[#eee4cf]'
+                  : reroll && reroll.shouldReroll
+                    ? 'rounded-lg bg-[#28120B]/94 border-amber-400/75 text-amber-200'
+                    : 'rounded-lg bg-[#081924]/92 border-[#0AC8B9]/55 text-[#E2F7F5]'
               }`}
             >
-              {advice.rerollAdvice.shouldReroll ? (
-                <Dices className="w-3.5 h-3.5 text-amber-300 shrink-0" />
-              ) : (
-                <ShieldCheck className="w-3.5 h-3.5 text-[#3CE6D8] shrink-0" />
-              )}
-              <span className="text-[10px] opacity-70 shrink-0">规则参考</span>
-              <span>{advice.rerollAdvice.summary}</span>
-              {advice.rerollAdvice.poolRankSummary && (
-                <span className="text-[10.5px] opacity-85 border-l border-current/25 pl-1.5 tabular-nums">
-                  {advice.rerollAdvice.poolRankSummary}
-                </span>
+              <CombatPickedAugments picked={picked} />
+              {reroll && (
+                <>
+                  {reroll.shouldReroll ? (
+                    <Dices className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                  ) : (
+                    <ShieldCheck
+                      className={`w-3.5 h-3.5 shrink-0 ${simple ? 'text-[#a8d1a2]' : 'text-[#3CE6D8]'}`}
+                    />
+                  )}
+                  <span className="text-[10px] opacity-70 shrink-0">规则参考</span>
+                  <span>{reroll.summary}</span>
+                  {reroll.poolRankSummary && (
+                    <span className="text-[10.5px] opacity-85 border-l border-current/25 pl-1.5 tabular-nums">
+                      {reroll.poolRankSummary}
+                    </span>
+                  )}
+                </>
               )}
             </div>
           )}
@@ -572,6 +593,9 @@ export const HudSpatialBadgesLayer: React.FC<HudSpatialBadgesLayerProps> = ({
                     opacityMode={opacityMode}
                     densityMode={densityMode}
                     simple={simple}
+                    picked={picked}
+                    choice={choice}
+                    incomplete={partialOffer}
                   />
                 </div>
               )

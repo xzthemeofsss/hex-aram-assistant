@@ -296,6 +296,7 @@ export function recomputeRealGameState(): void {
     runtime.gameState = {
       ...runtime.gameState,
       connectionMode: 'live-in-game',
+      lastMayhemEndAt: undefined,
       modeSupport: support,
       simulatorScene: undefined,
       ...(enteredNewMatch || support.status === 'unsupported'
@@ -439,6 +440,7 @@ export function recomputeRealGameState(): void {
     runtime.gameState = {
       ...runtime.gameState,
       connectionMode: 'lcu-champ-select',
+      lastMayhemEndAt: undefined,
       modeSupport: champSupport,
       simulatorScene: undefined,
       selectedArchetypeId: null,
@@ -508,6 +510,11 @@ export function recomputeRealGameState(): void {
     runtime.gameState = {
       ...runtime.gameState,
       connectionMode: 'disconnected',
+      lastMayhemEndAt: !runtime.lcuClientConnected
+        ? undefined
+        : previous.connectionMode === 'live-in-game' && previous.modeSupport?.status === 'supported'
+          ? Date.now()
+          : previous.lastMayhemEndAt,
       lcuClientConnected: runtime.lcuClientConnected,
       enemyPlayers: [],
       allyPlayers: [],

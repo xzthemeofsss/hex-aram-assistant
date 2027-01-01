@@ -452,6 +452,7 @@ export const MiniOverlay: React.FC = () => {
         )}
 
         <HudTopControlBar
+          simple={prefs?.simpleUi}
           currentHero={session.heroId ? heroes[session.heroId] : undefined}
           gameState={gameState}
           augments={augments}

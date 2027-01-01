@@ -25,6 +25,7 @@ import { hasActiveAugmentOffer } from '../hudPresentation'
 import type { HudDragHandleProps } from '../useHudDraggable'
 
 interface HudTopControlBarProps {
+  simple?: boolean
   currentHero?: HeroMeta
   gameState: GameLiveState
   augments?: Record<string, AugmentMeta>
@@ -53,6 +54,7 @@ interface HudTopControlBarProps {
 }
 
 export const HudTopControlBar: React.FC<HudTopControlBarProps> = ({
+  simple,
   currentHero,
   gameState,
   augments,
@@ -231,6 +233,7 @@ export const HudTopControlBar: React.FC<HudTopControlBarProps> = ({
       )}
       {showShoppingDrawer && !isChampSelect && advice && !blocked && (
         <HudFountainRoadmap
+          simple={simple}
           advice={advice}
           items={items}
           currentItemIds={gameState.currentItemIds}

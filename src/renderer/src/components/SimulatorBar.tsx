@@ -20,7 +20,11 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Kbd } from '@/components/ui/kbd'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
-interface SimulatorBarProps {
+import { DeskTitle } from '../features/desk/DeskTitle'
+
+export interface SimulatorBarProps {
+  dark?: boolean
+  onTheme?: (dark: boolean) => void
   simple?: boolean
   onChangeSimple?: (simple: boolean) => void
   gameState: GameLiveState
@@ -36,21 +40,22 @@ interface SimulatorBarProps {
   onJumpToUpdateSection: () => void
 }
 
-export const SimulatorBar: React.FC<SimulatorBarProps> = ({
-  simple,
-  onChangeSimple,
-  gameState,
-  commandShortcut,
-  updateState,
-  mainView,
-  onChangeMainView,
-  onOpenCommandPalette,
-  onToggleHud,
-  onLaunchSimDemo,
-  onRefreshChampSelectHud,
-  champSelectRefreshBusy = false,
-  onJumpToUpdateSection
-}) => {
+export const SimulatorBar: React.FC<SimulatorBarProps> = (props) => {
+  const {
+    simple,
+    onChangeSimple,
+    gameState,
+    commandShortcut,
+    updateState,
+    mainView,
+    onChangeMainView,
+    onOpenCommandPalette,
+    onToggleHud,
+    onLaunchSimDemo,
+    onRefreshChampSelectHud,
+    champSelectRefreshBusy = false,
+    onJumpToUpdateSection
+  } = props
   const [isMaximized, setIsMaximized] = useState(false)
   const [showDemoMenu, setShowDemoMenu] = useState(false)
   const [internalChampSelectRefreshBusy, setInternalChampSelectRefreshBusy] = useState(false)
@@ -97,6 +102,16 @@ export const SimulatorBar: React.FC<SimulatorBarProps> = ({
     }
   }, [showDemoMenu])
 
+  if (simple)
+    return (
+      <DeskTitle
+        {...props}
+        updateLabel={updateLabel}
+        isMaximized={isMaximized}
+        onRefreshChampSelectHud={onRefreshChampSelectHud ? refreshChampSelectHud : undefined}
+        champSelectRefreshBusy={refreshBusy}
+      />
+    )
   return (
     <header
       data-simple={simple}
@@ -129,15 +144,15 @@ export const SimulatorBar: React.FC<SimulatorBarProps> = ({
             <TabsList>
               <TabsTrigger value="heroes" title="英雄攻略图鉴" aria-label="英雄攻略图鉴">
                 <Compass />
-                <span className="titlebar-tab-label">{simple ? '英雄' : '英雄攻略图鉴'}</span>
+                <span className="titlebar-tab-label">英雄攻略图鉴</span>
               </TabsTrigger>
               <TabsTrigger value="augments" title="海克斯百科反查" aria-label="海克斯百科反查">
                 <BookMarked />
-                <span className="titlebar-tab-label">{simple ? '海克斯' : '海克斯百科反查'}</span>
+                <span className="titlebar-tab-label">海克斯百科反查</span>
               </TabsTrigger>
               <TabsTrigger value="settings" title="助手设置" aria-label="助手设置">
                 <Settings />
-                <span className="titlebar-tab-label">{simple ? '设置' : '助手设置'}</span>
+                <span className="titlebar-tab-label">助手设置</span>
                 {updateState?.hasUpdate && (
                   <span className="size-1.5 rounded-full bg-accent shadow-[0_0_6px_#12d8c8]" />
                 )}

@@ -63,7 +63,14 @@ export type UiFontScale = 'normal' | 'comfortable' | 'large'
 
 export type OcrEngineMode = 'auto' | 'tesseract'
 
-export type MainViewTab = 'heroes' | 'augments' | 'settings'
+export type MainViewTab =
+  | 'heroes'
+  | 'augments'
+  | 'settings'
+  | 'data'
+  | 'history'
+  | 'match'
+  | 'quick'
 
 export type SettingsSectionId = 'general' | 'hud' | 'hotkeys' | 'data' | 'experimental' | 'about'
 
@@ -283,6 +290,7 @@ export interface UserPreferences {
   schemaVersion: number
   uiFontScale: UiFontScale
   simpleUi?: boolean
+  deskDark?: boolean
   favoriteHeroIds: string[]
   overlayOpacity: OverlayOpacityMode
   hudScale: number
@@ -369,6 +377,7 @@ export interface EnemyPurchaseEvent {
 }
 
 export interface GameLiveState {
+  lastMayhemEndAt?: number
   isMelee?: boolean
   lcuClientConnected?: boolean
   champSelectRefreshRevision?: number

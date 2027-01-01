@@ -13,6 +13,12 @@ import type { MainViewTab, SettingsSectionId } from '@shared/types'
 import { matchesShortcut } from '@shared/shortcutKeys'
 import { ipcErrorMessage } from './lib/ipcError'
 
+import { DataDesk } from './features/desk/DataDesk'
+import { Recommendation } from './features/desk/Recommendation'
+import { MatchDesk } from './features/desk/MatchDesk'
+import { MatchRecords } from './features/records/MatchRecords'
+import './features/desk/desk.css'
+
 const AugmentDex = lazy(() =>
   import('./components/AugmentDex').then((m) => ({ default: m.AugmentDex }))
 )
@@ -23,6 +29,25 @@ const CommandPalette = lazy(() =>
 export const MainWorkspace: React.FC = () => {
   const ws = useWorkspaceBootstrap()
   const [mainView, setMainView] = useState<MainViewTab>('heroes')
+  const previousMode = useRef(ws.gameState?.connectionMode)
+  const postGame = Boolean(
+    ws.gameState?.lcuClientConnected &&
+    ws.gameState.connectionMode === 'disconnected' &&
+    ws.gameState.lastMayhemEndAt &&
+    Date.now() - ws.gameState.lastMayhemEndAt < 120_000
+  )
+  useEffect(() => {
+    const next = ws.gameState?.connectionMode
+    const previous = previousMode.current
+    previousMode.current = next
+    if (ws.prefs?.simpleUi === false) return
+    if (next === 'lcu-champ-select' && previous !== 'lcu-champ-select')
+      setMainView((current) => (current === 'heroes' ? 'match' : current))
+    if (next === 'live-in-game' && previous === 'lcu-champ-select')
+      setMainView((current) => (current === 'match' ? 'heroes' : current))
+    if (postGame && (!previous || previous === 'live-in-game'))
+      setMainView((current) => (current === 'heroes' || current === 'match' ? 'history' : current))
+  }, [ws.gameState?.connectionMode, postGame, ws.prefs?.simpleUi])
   const [settingsSection, setSettingsSection] = useState<SettingsSectionId>('general')
   const [focusHotkeysOcrRequest, setFocusHotkeysOcrRequest] = useState<number | undefined>(
     undefined
@@ -126,6 +151,10 @@ export const MainWorkspace: React.FC = () => {
 
   const simple = ws.prefs.simpleUi !== false
   const Guide = simple ? HeroOverview : HeroGuide
+  const selectDeskHero = (id: string) => {
+    ws.setSelectedHeroId(id)
+    setMainView('heroes')
+  }
   const isHeroFav = ws.selectedHeroId ? ws.prefs.favoriteHeroIds.includes(ws.selectedHeroId) : false
   const isMac = navigator.userAgent.includes('Mac')
   const updatePrefs = async (patch: Partial<typeof ws.prefs>): Promise<boolean> => {
@@ -151,13 +180,19 @@ export const MainWorkspace: React.FC = () => {
 
   return (
     <div
+      data-desk={simple ? (ws.prefs.deskDark ? 'dark' : 'light') : undefined}
+      data-page={mainView}
       className={`h-screen w-screen flex flex-col bg-background text-foreground overflow-hidden ${
         !isMac ? 'border border-primary/22' : ''
       }`}
     >
       <SimulatorBar
         simple={simple}
-        onChangeSimple={(simpleUi) => void updatePrefs({ simpleUi })}
+        dark={ws.prefs.deskDark}
+        onTheme={(deskDark) => void updatePrefs({ deskDark })}
+        onChangeSimple={async (simpleUi) => {
+          if (await updatePrefs({ simpleUi })) setMainView('heroes')
+        }}
         commandShortcut={ws.settings.shortcutCommand}
         gameState={ws.gameState}
         updateState={ws.updateState}
@@ -166,7 +201,7 @@ export const MainWorkspace: React.FC = () => {
           if (firstRunTourActive && nextView !== 'settings') {
             finishFirstRunTour(false, false)
           }
-          if (nextView !== mainView) {
+          if (nextView !== mainView && ['heroes', 'augments', 'settings'].includes(nextView)) {
             window.hexbuddy.recordUiTelemetry?.(
               nextView === 'heroes'
                 ? 'tabHeroDetail'
@@ -248,7 +283,62 @@ export const MainWorkspace: React.FC = () => {
         </div>
       )}
 
-      {mainView === 'settings' ? (
+      {simple && mainView === 'data' ? (
+        <DataDesk
+          heroes={ws.heroes}
+          augments={ws.augments}
+          meta={ws.meta}
+          favorites={ws.prefs.favoriteHeroIds}
+          onHero={selectDeskHero}
+          onAugment={jumpToAugment}
+          onSync={ws.handleSyncNow}
+          syncing={ws.syncing}
+        />
+      ) : simple && mainView === 'history' ? (
+        <MatchRecords
+          postGame={postGame}
+          key={String(ws.gameState.lcuClientConnected) + ws.gameState.connectionMode}
+          heroes={ws.heroes}
+          items={ws.items}
+          augments={ws.augments}
+          onSelectHero={selectDeskHero}
+        />
+      ) : simple && mainView === 'match' ? (
+        <MatchDesk
+          heroes={ws.heroes}
+          items={ws.items}
+          gameState={ws.gameState}
+          onSelectHero={selectDeskHero}
+        />
+      ) : simple && mainView === 'heroes' ? (
+        ws.heroGuide && ws.heroGuide.hero.id === ws.selectedHeroId ? (
+          <Recommendation
+            key={[
+              ws.heroGuide.hero.id,
+              ws.gameState.connectionMode,
+              ws.gameState.modeSupport?.gameId
+            ].join(':')}
+            guide={ws.heroGuide}
+            gameState={ws.gameState}
+            heroes={ws.heroes}
+            items={ws.items}
+            augments={ws.augments}
+            threshold={ws.prefs.minSampleThreshold ?? 0}
+            isFavorite={isHeroFav}
+            onFavorite={() => {
+              if (ws.selectedHeroId) void ws.handleToggleFavoriteHero(ws.selectedHeroId)
+            }}
+            onHero={selectDeskHero}
+            onAugment={jumpToAugment}
+            onQuick={() => setMainView('quick')}
+            onMatch={() => setMainView('match')}
+          />
+        ) : (
+          <div className="desk-empty flex-1">
+            <button onClick={() => setMainView('data')}>正在读取英雄推荐 · 前往数据页</button>
+          </div>
+        )
+      ) : mainView === 'settings' ? (
         <SettingsCenter
           settings={ws.settings}
           prefs={ws.prefs}

@@ -13,7 +13,7 @@ import {
 export const PREVIEW_AUGMENT: AugmentMeta = {
   id: 'preview-jeweled-gauntlet',
   name: '珠光护手',
-  rarity: 'gold',
+  rarity: 'prismatic',
   desc: '你的技能可以暴击。',
   iconUrl: '',
   tags: ['AP', 'crit'],
@@ -25,6 +25,7 @@ export const PREVIEW_CANDIDATE: SituationalAugmentEval = {
   isRecommendedPick: true,
   hasConflict: false,
   rankingScore: 56.8,
+  rarityRank: { rank: 3, total: 46, label: '棱彩' },
   baselineScore: 54.4,
   ruleAdjustment: 2.4,
   verdict: 'S',
@@ -61,7 +62,7 @@ export function HudAppearancePreview({ prefs }: { prefs: UserPreferences }) {
         <div>
           <CardTitle>实时外观预览（所见即所得）</CardTitle>
           <CardDescription>
-            当前倍率 {Math.round(prefs.hudScale * 100)}% ·{' '}
+            示例数据 · 当前倍率 {Math.round(prefs.hudScale * 100)}% ·{' '}
             {prefs.overlayOpacity === 'solid'
               ? '实心暗金高对比'
               : prefs.overlayOpacity === 'glass'
@@ -103,6 +104,7 @@ export function HudAppearancePreview({ prefs }: { prefs: UserPreferences }) {
             opacityMode={prefs.overlayOpacity}
             densityMode={prefs.hudDensity}
             simple={prefs.simpleUi}
+            choice={2}
           />
           {prefs.badgePosition === 'top' && cardPlaceholder}
         </div>

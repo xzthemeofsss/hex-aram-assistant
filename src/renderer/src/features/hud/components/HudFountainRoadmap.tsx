@@ -19,6 +19,7 @@ interface HudFountainRoadmapProps {
   removedAugment?: GameLiveState['removedAugment']
   pendingConfirmation?: GameLiveState['pendingAugmentConfirmation']
   opacityMode: OverlayOpacityMode
+  simple?: boolean
   maxHeight: number
   enterInteractive: () => void
   leaveInteractive: () => void
@@ -33,6 +34,7 @@ export const HudFountainRoadmap: React.FC<HudFountainRoadmapProps> = ({
   removedAugment,
   pendingConfirmation,
   opacityMode,
+  simple,
   maxHeight,
   enterInteractive,
   leaveInteractive
@@ -135,6 +137,16 @@ export const HudFountainRoadmap: React.FC<HudFountainRoadmapProps> = ({
     (visiblePickedAugments.length > 0 ||
       visiblePendingCandidates.length > 0 ||
       Boolean(visibleRemovedAugment))
+  const surface = simple
+    ? `border-[#c9aa6a]/70 text-[#f2f0e7] bg-linear-to-b from-[#273931]/45 to-transparent ${
+        opacityMode === 'clear'
+          ? 'bg-[#101b19]/72'
+          : opacityMode === 'glass'
+            ? 'bg-[#101b19]/86'
+            : 'bg-[#101b19]/95'
+      }`
+    : `rounded-lg ${resolveFountainSurface(opacityMode)}`
+  const highlight = simple ? 'text-[#b0dca8]' : 'text-[#5CF2E5]'
 
   return (
     <div
@@ -144,16 +156,21 @@ export const HudFountainRoadmap: React.FC<HudFountainRoadmapProps> = ({
       onMouseEnter={enterInteractive}
       onMouseLeave={leaveInteractive}
       style={{ maxHeight: Math.min(180, maxHeight) }}
-      className={`pointer-events-auto mt-1.5 w-[440px] max-w-[90vw] overflow-y-auto overflow-x-hidden rounded-lg border p-2.5 shadow-xl space-y-1.5 ${resolveFountainSurface(opacityMode)}`}
+      className={`pointer-events-auto mt-1.5 w-[440px] max-w-[90vw] overflow-y-auto overflow-x-hidden border p-2.5 shadow-xl space-y-1.5 ${surface}`}
     >
-      <HudFountainItemStrip advice={advice} items={items} currentItemIds={currentItemIds} />
+      <HudFountainItemStrip
+        simple={simple}
+        advice={advice}
+        items={items}
+        currentItemIds={currentItemIds}
+      />
       {showShoppingBar && (
         <div
           data-hud-role="fountain-shopping-bar"
           className="flex min-w-0 items-center gap-1.5 rounded bg-white/[0.04] px-2 py-1 text-[10px]"
         >
           {isFullBuild && advice.anvilFocus ? (
-            <span className="truncate font-semibold text-[#5CF2E5]">
+            <span className={`truncate font-semibold ${highlight}`}>
               神装已齐 · 购 750金属性铁砧（优选：{advice.anvilFocus.primary}）
             </span>
           ) : needsFreeSlot ? (
@@ -168,7 +185,7 @@ export const HudFountainRoadmap: React.FC<HudFountainRoadmapProps> = ({
               {advice.purchaseNote.text}
             </span>
           ) : shoppingPlan?.canCompleteNow ? (
-            <span className="truncate font-semibold text-[#5CF2E5]">
+            <span className={`truncate font-semibold ${highlight}`}>
               金币充足，可直接合成 {items[shoppingPlan.targetItemId]?.name ?? '下件核心'}
             </span>
           ) : shoppingPlan ? (
@@ -206,8 +223,16 @@ export const HudFountainRoadmap: React.FC<HudFountainRoadmapProps> = ({
       )}
       <div
         data-hud-role="fountain-key-tags"
-        className="flex h-6 min-w-0 items-center gap-1 overflow-hidden text-[9px] text-amber-200"
+        className={`flex h-6 min-w-0 items-center gap-1 overflow-hidden text-amber-200 ${simple ? 'text-[11px]' : 'text-[9px]'}`}
       >
+        {simple && (
+          <span
+            className="max-w-[38%] shrink-0 truncate border-r border-white/15 pr-2 mr-1 text-[#eed19a]"
+            title={advice.route.title}
+          >
+            {advice.route.title}
+          </span>
+        )}
         {uniqueTags
           .filter((tag) => !advice.fountainRationale || tag.label.startsWith('铁砧'))
           .map((tag) => (
@@ -227,7 +252,7 @@ export const HudFountainRoadmap: React.FC<HudFountainRoadmapProps> = ({
             className={
               advice.fountainRationale.kind === 'counter'
                 ? 'min-w-0 flex-1 truncate text-amber-200'
-                : 'min-w-0 flex-1 truncate text-[#5CF2E5]'
+                : `min-w-0 flex-1 truncate ${highlight}`
             }
           >
             {advice.fountainRationale.text}
@@ -239,6 +264,13 @@ export const HudFountainRoadmap: React.FC<HudFountainRoadmapProps> = ({
             className="min-w-0 flex-1 truncate text-amber-200"
           >
             {advice.enemyPurchaseNote ?? advice.targetChangeReason}
+          </span>
+        ) : simple && uniqueTags.length === 0 ? (
+          <span
+            className="truncate text-[#d7dfd5]"
+            title={advice.route.warning || advice.route.playstyleTip}
+          >
+            {advice.route.warning || advice.route.playstyleTip}
           </span>
         ) : null}
       </div>
@@ -256,11 +288,11 @@ export const HudFountainRoadmap: React.FC<HudFountainRoadmapProps> = ({
       {showAugmentStrip && augments && (
         <div
           data-hud-role="fountain-augment-strip"
-          className="flex min-w-0 items-center gap-1.5 overflow-hidden text-[9px] text-slate-300"
+          className={`flex min-w-0 items-center gap-1.5 overflow-hidden ${simple ? 'flex-wrap border-t border-white/10 pt-1.5 text-[10px] text-[#e5dfcc]' : 'text-[9px] text-slate-300'}`}
         >
           {visiblePickedAugments.length > 0 && (
             <div className="flex shrink-0 items-center gap-1">
-              <span className="text-slate-400">已拿</span>
+              <span className="text-slate-400">{simple ? '已选' : '已拿'}</span>
               {visiblePickedAugments.map((id) => {
                 const aug = augments[id]
                 return (
@@ -320,7 +352,7 @@ export const HudFountainRoadmap: React.FC<HudFountainRoadmapProps> = ({
             type="button"
             disabled={changingRoute}
             onClick={() => void setRoute(null)}
-            className={`rounded border px-1.5 py-0.5 cursor-pointer ${!advice.activeArchetypeId ? 'border-[#5CF2E5] text-[#5CF2E5]' : 'border-white/15'}`}
+            className={`rounded border px-1.5 py-0.5 cursor-pointer ${!advice.activeArchetypeId ? `border-current ${highlight}` : 'border-white/15'}`}
           >
             自动
           </button>

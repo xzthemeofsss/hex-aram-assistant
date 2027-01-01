@@ -2,14 +2,18 @@ import React from 'react'
 import { ChevronDown, ChevronUp, GripVertical } from 'lucide-react'
 import type {
   ChampSelectBrief,
+  GameLiveState,
   BenchSuggestion,
   HeroMeta,
   HudAnchorPosition,
   WindowBoundsRect
 } from '@shared/types'
+import { TeamBrief } from '../../team/TeamBrief'
 import type { HudDragHandleProps, HudDragOffset } from '../useHudDraggable'
 
 interface HudChampSelectBriefCardProps {
+  simple?: boolean
+  gameState?: GameLiveState
   brief?: ChampSelectBrief
   hero?: HeroMeta
   benchList: BenchSuggestion[]
@@ -63,7 +67,9 @@ export function computeChampSelectBriefCoords(
 }
 
 export const HudChampSelectBriefCard: React.FC<HudChampSelectBriefCardProps> = ({
-  brief,
+  simple = false,
+  gameState,
+  brief: receivedBrief,
   hero,
   benchList,
   heroes,
@@ -78,6 +84,7 @@ export const HudChampSelectBriefCard: React.FC<HudChampSelectBriefCardProps> = (
   enterInteractive,
   leaveInteractive
 }) => {
+  const brief = hero && receivedBrief?.heroId !== hero.id ? undefined : receivedBrief
   const bestSwap =
     hero &&
     benchList
@@ -90,6 +97,8 @@ export const HudChampSelectBriefCard: React.FC<HudChampSelectBriefCardProps> = (
     customPosition,
     dragOffset
   )
+  const above = (top - clientEffective.y - 8) / briefScale
+  const below = (clientEffective.y + clientEffective.height - top - 8) / briefScale
   return (
     <div
       data-hud-role="champ-select-brief"
@@ -98,10 +107,10 @@ export const HudChampSelectBriefCard: React.FC<HudChampSelectBriefCardProps> = (
         left,
         top,
         width: briefWidth,
-        transform: `scale(${briefScale})`,
+        transform: `scale(${briefScale}) translateY(clamp(${-above}px, calc(${below}px - 100%), 0px))`,
         transformOrigin: 'top left'
       }}
-      className={`absolute z-30 pointer-events-none w-[296px] overflow-hidden rounded-lg border border-[#C8AA6E]/55 bg-[#09101D]/96 shadow-xl text-[#F0E6D2] ${
+      className={`absolute z-30 pointer-events-none w-[296px] overflow-hidden border shadow-xl text-[#F0E6D2] ${simple ? 'rounded-sm border-[#e4bf73]/60 bg-[#101316]/95' : 'rounded-lg border-[#C8AA6E]/55 bg-[#09101D]/96'} ${
         collapsed ? 'px-2 py-1.5' : 'space-y-1.5 p-2.5'
       }`}
     >
@@ -124,12 +133,20 @@ export const HudChampSelectBriefCard: React.FC<HudChampSelectBriefCardProps> = (
               <GripVertical className="h-3.5 w-3.5" />
             </button>
           )}
+          {simple && hero?.avatarUrl && (
+            <img className="size-6 shrink-0 rounded-sm" src={hero.avatarUrl} alt="" />
+          )}
           <strong className="truncate text-[15px] font-bold">
             {brief?.heroName ?? hero?.name ?? '英雄速览'}
           </strong>
           <span className="shrink-0 rounded bg-amber-500/15 px-1 text-[11px] text-amber-200">
             {brief?.heroTier ?? hero?.tier ?? '—'}
           </span>
+          {simple && hero && hero.games > 0 && (
+            <span className="shrink-0 text-[12px] tabular-nums text-[#e4bf73]">
+              胜率 {(hero.smoothedWinRate * 100).toFixed(1)}%
+            </span>
+          )}
           <button
             type="button"
             data-hud-interactive="1"
@@ -149,7 +166,9 @@ export const HudChampSelectBriefCard: React.FC<HudChampSelectBriefCardProps> = (
           </button>
         </div>
         {!collapsed && (
-          <div className="break-words text-[12px] leading-snug text-[#5CF2E5]">
+          <div
+            className={`break-words text-[12px] leading-snug ${simple ? 'pt-1 text-[#c1c4bf]' : 'text-[#5CF2E5]'}`}
+          >
             {brief?.primaryStyleLabel ?? '流派载入中'}
             {brief?.secondaryStyleLabel ? ` / 副：${brief.secondaryStyleLabel}` : ''}
           </div>
@@ -159,8 +178,8 @@ export const HudChampSelectBriefCard: React.FC<HudChampSelectBriefCardProps> = (
         <>
           <section className="border-b border-white/10 pb-1 text-[12px] leading-snug">
             <div>
-              <span className="text-[#94A3B8]">技能：</span>
-              {brief?.recommendedSpells ?? '闪现 + 雪球'}
+              <span className="mr-1 text-[#bbc2c6]">召唤师技能</span>
+              <b>{brief?.recommendedSpells ?? '暂无推荐'}</b>
               {brief?.skillOrder && <span> · {brief.skillOrder}</span>}
             </div>
             {brief?.skillOrderNotice && (
@@ -170,70 +189,75 @@ export const HudChampSelectBriefCard: React.FC<HudChampSelectBriefCardProps> = (
               <div className="text-emerald-200">{brief.modeModifierNotice}</div>
             )}
           </section>
-          <section className="space-y-0.5 border-b border-white/10 pb-1">
-            {(Object.keys(RARITY) as Array<keyof typeof RARITY>).map((rarity) => (
-              <div key={rarity} className="flex min-h-[20px] items-start gap-1 text-[11.5px]">
-                <span className={`w-8 shrink-0 pt-0.5 font-bold ${RARITY[rarity].color}`}>
-                  {RARITY[rarity].label}
-                </span>
-                <div className="flex min-w-0 flex-1 flex-wrap gap-1">
-                  {(brief?.chaseAugments[rarity] ?? []).map((pick) => (
-                    <span
-                      key={pick.augmentId}
-                      className="inline-flex min-w-0 max-w-full items-center gap-0.5 rounded bg-white/8 px-1 py-0.5"
-                    >
-                      {pick.iconUrl ? (
-                        <img
-                          src={pick.iconUrl}
-                          alt=""
-                          className="h-4 w-4 shrink-0 rounded-sm object-cover"
-                        />
-                      ) : (
-                        <span
-                          aria-hidden="true"
-                          className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-sm bg-[#C8AA6E]/25 text-[9px] text-[#E2C992]"
-                        >
-                          {pick.name.slice(0, 1)}
-                        </span>
-                      )}
-                      <span className="break-words">{pick.name}</span>
-                      <b className="shrink-0 text-[#5CF2E5]">
-                        +{(pick.deltaWinRate * 100).toFixed(1)}%
-                      </b>
-                    </span>
-                  ))}
-                  {!brief?.chaseAugments[rarity].length && (
-                    <span className="text-[#64748B]">暂无达标样本</span>
-                  )}
+          {!simple && (
+            <section className="space-y-0.5 border-b border-white/10 pb-1">
+              {(Object.keys(RARITY) as Array<keyof typeof RARITY>).map((rarity) => (
+                <div key={rarity} className="flex min-h-[20px] items-start gap-1 text-[11.5px]">
+                  <span className={`w-8 shrink-0 pt-0.5 font-bold ${RARITY[rarity].color}`}>
+                    {RARITY[rarity].label}
+                  </span>
+                  <div className="flex min-w-0 flex-1 flex-wrap gap-1">
+                    {(brief?.chaseAugments[rarity] ?? []).map((pick) => (
+                      <span
+                        key={pick.augmentId}
+                        className="inline-flex min-w-0 max-w-full items-center gap-0.5 rounded bg-white/8 px-1 py-0.5"
+                      >
+                        {pick.iconUrl ? (
+                          <img
+                            src={pick.iconUrl}
+                            alt=""
+                            className="h-4 w-4 shrink-0 rounded-sm object-cover"
+                          />
+                        ) : (
+                          <span
+                            aria-hidden="true"
+                            className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-sm bg-[#C8AA6E]/25 text-[9px] text-[#E2C992]"
+                          >
+                            {pick.name.slice(0, 1)}
+                          </span>
+                        )}
+                        <span className="break-words">{pick.name}</span>
+                        <b className="shrink-0 text-[#5CF2E5]">
+                          +{(pick.deltaWinRate * 100).toFixed(1)}%
+                        </b>
+                      </span>
+                    ))}
+                    {!brief?.chaseAugments[rarity].length && (
+                      <span className="text-[#64748B]">暂无达标样本</span>
+                    )}
+                  </div>
                 </div>
+              ))}
+            </section>
+          )}
+          {(!simple || !gameState) && (
+            <section className="space-y-0.5 border-b border-white/10 pb-1 text-[12px] leading-snug">
+              <div className="flex items-center gap-1.5 tabular-nums">
+                <span className="text-orange-200">AD {brief?.compSummary.adCount ?? 0}</span>
+                <span className="text-sky-200">AP {brief?.compSummary.apCount ?? 0}</span>
+                <span className="text-emerald-200">坦 {brief?.compSummary.tankCount ?? 0}</span>
               </div>
-            ))}
-          </section>
-          <section className="space-y-0.5 text-[12px] leading-snug">
-            <div className="flex items-center gap-1.5 tabular-nums">
-              <span className="text-orange-200">AD {brief?.compSummary.adCount ?? 0}</span>
-              <span className="text-sky-200">AP {brief?.compSummary.apCount ?? 0}</span>
-              <span className="text-emerald-200">坦 {brief?.compSummary.tankCount ?? 0}</span>
-            </div>
-            {brief?.compSummary.warning && (
-              <div className="break-words text-amber-200">⚠ {brief.compSummary.warning}</div>
-            )}
-            {swapHero &&
-              bestSwap &&
-              !brief?.teamCallout?.candidateHeroIds.includes(swapHero.id) && (
-                <div className="break-words font-semibold text-[#5CF2E5]">
-                  最值得换【{swapHero.name}】· {bestSwap.primaryStyleLabel} · {bestSwap.reason}
+              {brief?.compSummary.warning && (
+                <div className="break-words text-amber-200">⚠ {brief.compSummary.warning}</div>
+              )}
+              {swapHero &&
+                bestSwap &&
+                !brief?.teamCallout?.candidateHeroIds.includes(swapHero.id) && (
+                  <div className="break-words font-semibold text-[#5CF2E5]">
+                    最值得换【{swapHero.name}】· {bestSwap.primaryStyleLabel} · {bestSwap.reason}
+                  </div>
+                )}
+              {brief?.teamCallout && (
+                <div
+                  data-hud-role="team-swap-callout"
+                  className="min-w-0 break-words text-[11px] font-semibold leading-snug text-[#E2C992]"
+                >
+                  {brief.teamCallout.headline}
                 </div>
               )}
-            {brief?.teamCallout && (
-              <div
-                data-hud-role="team-swap-callout"
-                className="min-w-0 break-words text-[11px] font-semibold leading-snug text-[#E2C992]"
-              >
-                {brief.teamCallout.headline}
-              </div>
-            )}
-          </section>
+            </section>
+          )}
+          {gameState && <TeamBrief state={gameState} heroes={heroes} />}
         </>
       )}
     </div>

@@ -7,6 +7,7 @@ import {
 import { ipcMain, screen } from 'electron'
 import type { AugmentOfferSlotIndex } from '@shared/types'
 import { computeLocalTacticalAdvice } from '../ai/tacticalEngine'
+import { buildDeskRanking, evaluateDesk } from '../data/deskAnalysis'
 import { simulateHeroSynergy } from '../ai/heroSynergySimulator'
 import { buildSubsetCardComparison } from '../ai/subsetCardCompare'
 import {
@@ -98,6 +99,10 @@ export function registerDataAndGameplayIpc(): void {
     }
   })
 
+  ipcMain.handle('data:desk-ranking', () => buildDeskRanking(syncService.getBundle()))
+  ipcMain.handle('data:desk-assessment', (_, heroId: string, picked: string[], offered: string[]) =>
+    evaluateDesk(syncService.getBundle(), heroId, picked, offered)
+  )
   ipcMain.handle('data:get-hero-guide', (_, heroId: string) =>
     buildHeroDetailGuide(syncService.getBundle(), heroId)
   )

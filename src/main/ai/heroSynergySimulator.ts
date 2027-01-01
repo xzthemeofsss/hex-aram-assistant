@@ -11,7 +11,7 @@ import { analyzeMatchContext } from './matchContext'
 
 const VALID_RARITIES = new Set<AugmentRarity>(['prismatic', 'gold', 'silver'])
 
-function buildSyntheticLiveState(heroId: string, pickedAugmentIds: string[]): GameLiveState {
+export function buildSyntheticLiveState(heroId: string, pickedAugmentIds: string[]): GameLiveState {
   const level = pickedAugmentIds.length >= 2 ? 11 : pickedAugmentIds.length === 1 ? 7 : 3
   return {
     connectionMode: 'simulator',

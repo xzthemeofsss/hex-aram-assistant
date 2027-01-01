@@ -441,6 +441,7 @@ it.each(['compact', 'detailed'] as const)(
     for (const overlayOpacity of ['solid', 'glass', 'clear'] as const) {
       const prefs = {
         ...DEFAULT_USER_PREFERENCES,
+        simpleUi: false,
         hudDensity,
         overlayOpacity,
         hudScale: 1.15,
@@ -471,6 +472,23 @@ it.each(['compact', 'detailed'] as const)(
         expect(markup).toContain(PREVIEW_CANDIDATE.situationReasons[0])
         expect(markup).toContain(PREVIEW_CANDIDATE.routePreview!.title)
       } else expect(markup).not.toContain(PREVIEW_CANDIDATE.routePreview!.title)
+    }
+  }
+)
+
+it.each(['compact', 'detailed'] as const)(
+  'previews the same combat scores and opacity as the simple HUD in %s mode',
+  (hudDensity) => {
+    for (const overlayOpacity of ['solid', 'glass', 'clear'] as const) {
+      const prefs = { ...DEFAULT_USER_PREFERENCES, simpleUi: true, hudDensity, overlayOpacity }
+      const markup = renderToStaticMarkup(<HudAppearancePreview prefs={prefs} />)
+      expect(markup).toContain('data-variant="hud"')
+      expect(markup).toContain('data-opacity="' + overlayOpacity + '"')
+      expect(markup).toContain('珠光护手')
+      expect(markup).toContain('+2.4%')
+      expect(markup).toContain('56.8')
+      expect(markup).toContain('54.8%')
+      expect(markup.includes(PREVIEW_CANDIDATE.situationReasons[0])).toBe(hudDensity === 'detailed')
     }
   }
 )

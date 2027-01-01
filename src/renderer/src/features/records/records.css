@@ -1,0 +1,313 @@
+.match-records,
+.record-sheet {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.record-sheet {
+  overflow: hidden;
+}
+
+.record-header,
+.record-header > div,
+.record-header h1,
+.record-side,
+.record-own,
+.record-stats {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.record-header {
+  padding: 5px 8px;
+  justify-content: space-between;
+  background: var(--muted);
+  border-bottom: 1px solid var(--border);
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.record-header h1 {
+  background: var(--card);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+  border-bottom: 2px solid var(--desk-gold);
+  border-radius: 4px;
+  gap: 8px;
+  width: min(28vw, 340px);
+  padding: 5px 12px;
+  font-weight: 700;
+}
+
+.record-header svg,
+.record-side strong,
+.record-hero small {
+  color: var(--primary);
+}
+
+.record-header small {
+  color: var(--muted-foreground);
+  font-weight: 400;
+  font-size: 11px;
+}
+
+.record-header .desk-action {
+  height: 30px;
+}
+
+.record-row:hover,
+.record-row[data-open="true"],
+.record-review tr[data-self="true"] {
+  background: color-mix(in srgb, var(--primary) 9%, var(--card));
+}
+
+.record-empty {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  min-height: min(58vh, 395px);
+  padding-left: 3%;
+  overflow: hidden;
+  background: linear-gradient(var(--card), color-mix(in srgb, var(--muted) 32%, var(--card)));
+}
+
+.match-records .record-empty h2 {
+  font-size: clamp(22px, 2vw, 29px);
+  line-height: 1.4;
+  font-weight: 700;
+}
+
+.match-records .record-empty p {
+  margin: 6px 0 20px;
+  font-size: 14px;
+  color: var(--muted-foreground);
+}
+
+.record-preview {
+  width: 110%;
+  padding: 16px 16px 64px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--muted);
+  opacity: 0.68;
+}
+
+.record-preview > div {
+  display: flex;
+  gap: 10px;
+}
+
+.record-preview > div + div {
+  padding: 8px;
+  margin-top: 9px;
+  border-radius: 6px;
+  background: var(--card);
+  border: 1px solid var(--border);
+}
+
+.record-preview i,
+.record-preview span {
+  display: block;
+  background: color-mix(in srgb, var(--muted-foreground) 14%, var(--card));
+  border-radius: 5px;
+  flex: 1;
+  height: 8px;
+}
+
+.record-preview span {
+  flex: 0 0 32px;
+  height: 32px;
+  background: color-mix(in srgb, var(--primary) 25%, var(--card));
+}
+
+.record-preview span + div {
+  flex: 1;
+  padding: 4px 0;
+}
+
+.record-preview i + i:last-child {
+  margin-top: 7px;
+  width: 62%;
+}
+
+.record-preview > div:first-child i {
+  margin: 0;
+}
+
+.record-stats {
+  color: var(--muted-foreground);
+  background: var(--background);
+  border-bottom: 1px solid var(--border);
+  padding: 9px 15px;
+  justify-content: space-between;
+}
+
+.record-stats b,
+.record-stats strong {
+  color: var(--foreground);
+}
+
+.record-stats b {
+  margin-left: 4px;
+}
+
+.record-sheet [data-win="true"] {
+  color: var(--accent);
+}
+
+.record-sheet [data-win="false"] {
+  color: var(--desk-red);
+}
+
+.record-scroll {
+  min-height: 0;
+  overflow: auto;
+}
+
+.record-sheet table {
+  border-spacing: 0;
+  width: 100%;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.record-sheet th,
+.record-sheet td {
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.record-sheet th {
+  background: var(--desk-bar);
+  font-weight: 600;
+  font-size: 12px;
+}
+
+.record-list > thead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.record-row {
+  cursor: pointer;
+  scroll-margin-top: 34px;
+}
+
+.record-row[data-stripe="true"]:not(:hover, [data-open="true"]) {
+  background: var(--desk-stripe);
+}
+
+.record-hero,
+.record-build,
+.record-build > span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.record-hero {
+  gap: 8px;
+  font-weight: 600;
+}
+
+.record-hero:not(:disabled):hover {
+  color: var(--primary);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.record-hero .catalog-icon,
+.record-build .catalog-icon {
+  display: grid;
+  place-items: center;
+  object-fit: cover;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: var(--muted);
+  width: 24px;
+  height: 24px;
+}
+
+.record-row .record-hero .catalog-icon {
+  width: 32px;
+  height: 32px;
+}
+
+.record-build [data-rarity="prismatic"] img {
+  border-color: #b098d6;
+}
+
+.record-build [data-rarity="gold"] img {
+  border-color: #c79945;
+}
+
+.record-sheet td.record-detail {
+  padding: 0;
+}
+
+.record-review {
+  padding: 0 16px 14px;
+  background: var(--background);
+  font-size: 12px;
+  box-shadow: inset 3px 0 var(--primary);
+}
+
+.record-review .record-stats {
+  padding: 10px 0;
+}
+
+.record-own {
+  margin-top: 9px;
+}
+
+.record-names {
+  flex-wrap: wrap;
+  gap: 8px 15px;
+}
+
+.record-side {
+  padding: 14px 0 5px;
+}
+
+.record-review th,
+.record-review td {
+  padding: 4px 8px;
+}
+
+.record-review td {
+  background: var(--card);
+}
+
+.record-review tr[data-self="true"] td {
+  background: transparent;
+}
+
+.record-review .record-build:not(.record-names) .catalog-icon {
+  width: 20px;
+  height: 20px;
+}
+
+.record-meter {
+  height: 3px;
+  width: 72px;
+  background: var(--muted);
+}
+
+.record-meter span {
+  display: block;
+  background: var(--primary);
+  height: 100%;
+}
+
+@media (max-width: 1100px) {
+  .record-sheet th,
+  .record-sheet td:not(.record-detail) {
+    padding-inline: 6px;
+  }
+  .record-build:not(.record-names) {
+    gap: 2px;
+  }
+}

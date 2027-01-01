@@ -1,6 +1,8 @@
 import type { ItemRecipe } from '../shared/seedExtensions'
 import { contextBridge, ipcRenderer, webFrame } from 'electron'
 import type { CnStatsFlushResult, CnStatsStatus } from '@shared/cnStatsTypes'
+import type { MatchRecordsResult, MatchReview, TeamForm } from '@shared/matchRecords'
+import type { DeskRanking, DeskAssessment } from '@shared/desk'
 import type { UsageTelemetryUiEvent } from '@shared/usageTelemetry'
 import type {
   DiagnosticReportActionResult,
@@ -35,6 +37,15 @@ import type {
 } from '@shared/types'
 
 export interface HexBuddyApi {
+  getDeskRanking: () => Promise<DeskRanking[]>
+  evaluateDesk: (
+    heroId: string,
+    picked: string[],
+    offered: string[]
+  ) => Promise<DeskAssessment | null>
+  getMatchRecords: () => Promise<MatchRecordsResult>
+  getMatchReview: (index: number) => Promise<MatchReview | null>
+  getTeamForm: () => Promise<TeamForm>
   getDiagnosticReportStatus: () => Promise<DiagnosticReportStatus>
   previewDiagnosticReport: (description: string) => Promise<DiagnosticReportPreview>
   submitDiagnosticReport: (payload: {
@@ -200,6 +211,12 @@ export interface HexBuddyApi {
 }
 
 const api: HexBuddyApi = {
+  getDeskRanking: () => ipcRenderer.invoke('data:desk-ranking'),
+  evaluateDesk: (heroId, picked, offered) =>
+    ipcRenderer.invoke('data:desk-assessment', heroId, picked, offered),
+  getMatchRecords: () => ipcRenderer.invoke('records:history'),
+  getMatchReview: (index) => ipcRenderer.invoke('records:review', index),
+  getTeamForm: () => ipcRenderer.invoke('records:team-form'),
   getDiagnosticReportStatus: () => ipcRenderer.invoke('diagnostics:get-status'),
   previewDiagnosticReport: (description) => ipcRenderer.invoke('diagnostics:preview', description),
   submitDiagnosticReport: (payload) => ipcRenderer.invoke('diagnostics:submit', payload),
