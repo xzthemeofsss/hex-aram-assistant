@@ -1,3 +1,4 @@
+import { catalogImage } from '@/lib/catalogImage'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, Crown, Link2, Search, Sparkles } from 'lucide-react'
 import { matchesSearchQuery } from '@shared/pinyin'
@@ -142,9 +143,9 @@ export const AugmentDex: React.FC<AugmentDexProps> = ({
                     : 'hover:bg-[#101a2d]'
                 }`}
               >
-                {aug.iconUrl ? (
+                {catalogImage(aug) ? (
                   <img
-                    src={aug.iconUrl}
+                    src={catalogImage(aug)}
                     alt={aug.name}
                     loading="lazy"
                     className={`w-9 h-9 rounded-lg bg-black/50 p-0.5 border shrink-0 ${
@@ -191,9 +192,9 @@ export const AugmentDex: React.FC<AugmentDexProps> = ({
               }`}
             >
               <div className="flex items-start gap-3.5 max-w-3xl min-w-0">
-                {detail.augment.iconUrl && (
+                {catalogImage(detail.augment) && (
                   <img
-                    src={detail.augment.iconUrl}
+                    src={catalogImage(detail.augment)}
                     alt={detail.augment.name}
                     className="size-14 xl:size-16 rounded-xl bg-black/55 p-1 border border-white/20 shadow-lg shrink-0"
                   />
@@ -260,8 +261,12 @@ export const AugmentDex: React.FC<AugmentDexProps> = ({
                           title={`${partner.comboName}：${partner.desc}${partner.observedWinRate ? `（国服组合 ${(partner.observedWinRate * 100).toFixed(1)}% · ${partner.observedGames} 局）` : ''}`}
                           className="inline-flex items-center gap-1 rounded-md border border-amber-400/30 bg-amber-500/10 px-1.5 py-0.5 text-amber-100 hover:bg-amber-500/20 cursor-pointer transition"
                         >
-                          {pm.iconUrl && (
-                            <img src={pm.iconUrl} alt="" className="size-4 rounded bg-black/50" />
+                          {catalogImage(pm) && (
+                            <img
+                              src={catalogImage(pm)}
+                              alt=""
+                              className="size-4 rounded bg-black/50"
+                            />
                           )}
                           <span>{pm.name}</span>
                           {partner.observedWinRate !== undefined && (
@@ -287,7 +292,7 @@ export const AugmentDex: React.FC<AugmentDexProps> = ({
                           title={im.fullDesc || im.brief}
                           className="inline-flex items-center gap-1 rounded-md border border-primary/25 bg-[#0d1627] px-1.5 py-0.5 text-[#dce5f2]"
                         >
-                          <img src={im.iconUrl} alt="" className="size-4 rounded" />
+                          <img src={catalogImage(im)} alt="" className="size-4 rounded" />
                           <span>{im.name}</span>
                         </span>
                       )
@@ -363,7 +368,7 @@ export const AugmentDex: React.FC<AugmentDexProps> = ({
                               {idx + 1}
                             </span>
                             <img
-                              src={h.avatarUrl}
+                              src={catalogImage(h)}
                               alt={h.name}
                               className="w-9 h-9 rounded-lg border border-primary/35 shrink-0"
                             />
@@ -429,7 +434,7 @@ export const AugmentDex: React.FC<AugmentDexProps> = ({
                           >
                             <div className="flex items-center gap-2.5 min-w-0">
                               <img
-                                src={h.avatarUrl}
+                                src={catalogImage(h)}
                                 alt={h.name}
                                 className="w-8.5 h-8.5 rounded-lg border border-rose-500/35 shrink-0"
                               />

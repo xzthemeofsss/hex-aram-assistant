@@ -1,3 +1,4 @@
+import { augmentImage, catalogImage } from '@/lib/catalogImage'
 import React from 'react'
 import { ChevronDown, ChevronUp, GripVertical } from 'lucide-react'
 import type {
@@ -133,8 +134,8 @@ export const HudChampSelectBriefCard: React.FC<HudChampSelectBriefCardProps> = (
               <GripVertical className="h-3.5 w-3.5" />
             </button>
           )}
-          {simple && hero?.avatarUrl && (
-            <img className="size-6 shrink-0 rounded-sm" src={hero.avatarUrl} alt="" />
+          {simple && catalogImage(hero) && (
+            <img className="size-6 shrink-0 rounded-sm" src={catalogImage(hero)} alt="" />
           )}
           <strong className="truncate text-[15px] font-bold">
             {brief?.heroName ?? hero?.name ?? '英雄速览'}
@@ -202,9 +203,9 @@ export const HudChampSelectBriefCard: React.FC<HudChampSelectBriefCardProps> = (
                         key={pick.augmentId}
                         className="inline-flex min-w-0 max-w-full items-center gap-0.5 rounded bg-white/8 px-1 py-0.5"
                       >
-                        {pick.iconUrl ? (
+                        {augmentImage(pick.augmentId, pick.iconUrl) ? (
                           <img
-                            src={pick.iconUrl}
+                            src={augmentImage(pick.augmentId, pick.iconUrl)}
                             alt=""
                             className="h-4 w-4 shrink-0 rounded-sm object-cover"
                           />

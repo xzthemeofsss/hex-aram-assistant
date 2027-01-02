@@ -1,3 +1,4 @@
+import { catalogImage } from '@/lib/catalogImage'
 import React from 'react'
 import { ChevronDown, ChevronUp, GripVertical, Sparkles } from 'lucide-react'
 import { computeClientSubsetCardLayouts } from '@shared/layoutGeometry'
@@ -223,8 +224,12 @@ export const HudSubsetCardCompare: React.FC<HudSubsetCardCompareProps> = ({
               {simple ? (
                 <>
                   <div className="flex items-center gap-2">
-                    {meta?.avatarUrl && (
-                      <img src={meta.avatarUrl} alt="" className="size-8 rounded-sm object-cover" />
+                    {catalogImage(meta) && (
+                      <img
+                        src={catalogImage(meta)}
+                        alt=""
+                        className="size-8 rounded-sm object-cover"
+                      />
                     )}
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1 text-[14px] font-bold">
@@ -266,9 +271,9 @@ export const HudSubsetCardCompare: React.FC<HudSubsetCardCompareProps> = ({
               ) : (
                 <>
                   <div className="flex items-center gap-2.5">
-                    {meta?.avatarUrl ? (
+                    {catalogImage(meta) ? (
                       <img
-                        src={meta.avatarUrl}
+                        src={catalogImage(meta)}
                         alt=""
                         className="h-9 w-9 shrink-0 rounded-md border border-[#C8AA6E]/55 object-cover"
                       />

@@ -1,3 +1,4 @@
+import { catalogImage } from '@/lib/catalogImage'
 import React from 'react'
 import { getAugmentSelection } from '@shared/augmentSelection'
 import { Dices, MousePointerClick } from 'lucide-react'
@@ -134,7 +135,7 @@ export const HudSimulatorUnderlay: React.FC<{
                   {hero && !customScreenshot ? (
                     <>
                       <img
-                        src={hero.avatarUrl}
+                        src={catalogImage(hero)}
                         alt={hero.name}
                         className="w-full h-full object-cover"
                       />
@@ -178,7 +179,7 @@ export const HudSimulatorUnderlay: React.FC<{
                 >
                   {ah && !customScreenshot ? (
                     <img
-                      src={ah.avatarUrl}
+                      src={catalogImage(ah)}
                       alt={ah.name}
                       className="w-full h-full object-cover opacity-90"
                     />
@@ -289,9 +290,9 @@ export const HudSimulatorUnderlay: React.FC<{
                           style={{ top: '9%', height: '24%' }}
                           className="absolute inset-x-0 flex flex-col items-center justify-center"
                         >
-                          {meta.iconUrl && (
+                          {catalogImage(meta) && (
                             <img
-                              src={meta.iconUrl}
+                              src={catalogImage(meta)}
                               alt=""
                               style={{
                                 width: `${Math.round(64 * box.uiScale)}px`,

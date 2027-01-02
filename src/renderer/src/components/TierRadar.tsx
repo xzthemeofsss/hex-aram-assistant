@@ -1,3 +1,4 @@
+import { catalogImage } from '@/lib/catalogImage'
 import { byHeroWinRate } from '@/heroOrder'
 import React, { useMemo, useState } from 'react'
 import { Crosshair, Search, Star } from 'lucide-react'
@@ -139,7 +140,7 @@ export const TierRadar: React.FC<TierRadarProps> = ({
           className="px-3 py-2 border-b border-accent/25 bg-accent/10 hover:bg-accent/18 text-left flex items-center gap-2 transition cursor-pointer shrink-0"
         >
           <img
-            src={liveHero.avatarUrl}
+            src={catalogImage(liveHero)}
             alt={liveHero.name}
             className="w-5.5 h-5.5 rounded object-cover border border-accent/60 shrink-0"
           />
@@ -170,7 +171,7 @@ export const TierRadar: React.FC<TierRadarProps> = ({
                 onClick={() => onSelectHero(hero.id)}
               >
                 <img
-                  src={hero.avatarUrl}
+                  src={catalogImage(hero)}
                   alt=""
                   loading="lazy"
                   className="size-7 shrink-0 rounded-md object-cover"
@@ -204,7 +205,7 @@ export const TierRadar: React.FC<TierRadarProps> = ({
                   {index + 1}
                 </span>
                 <img
-                  src={hero.avatarUrl}
+                  src={catalogImage(hero)}
                   alt={hero.name}
                   loading="lazy"
                   className={`w-6.5 h-6.5 rounded-md object-cover shrink-0 border ${

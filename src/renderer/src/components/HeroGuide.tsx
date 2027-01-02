@@ -1,3 +1,4 @@
+import { catalogImage } from '@/lib/catalogImage'
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { ArrowRight, Layers, Link2, Package, Search, Shuffle, Sparkles } from 'lucide-react'
 import { matchesSearchQuery } from '@shared/pinyin'
@@ -403,9 +404,9 @@ export const HeroGuide: React.FC<HeroGuideProps> = ({
                       }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
-                        {m.iconUrl ? (
+                        {catalogImage(m) ? (
                           <img
-                            src={m.iconUrl}
+                            src={catalogImage(m)}
                             alt=""
                             loading="lazy"
                             decoding="async"
@@ -627,9 +628,9 @@ export const HeroGuide: React.FC<HeroGuideProps> = ({
                             onMouseLeave={() => handleHoverAugmentById(null)}
                             className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-[#070c16] px-2.5 py-1.5 hover:border-accent/45 cursor-pointer transition"
                           >
-                            {aug.iconUrl && (
+                            {catalogImage(aug) && (
                               <img
-                                src={aug.iconUrl}
+                                src={catalogImage(aug)}
                                 alt=""
                                 loading="lazy"
                                 decoding="async"
@@ -685,7 +686,7 @@ export const HeroGuide: React.FC<HeroGuideProps> = ({
       <div className="hex-dossier-banner px-4 py-2.5 xl:px-5 xl:py-3 border-b border-primary/18 shrink-0 flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex items-center gap-3.5 min-w-0">
           <img
-            src={hero.avatarUrl}
+            src={catalogImage(hero)}
             alt={hero.name}
             className="w-12 h-12 rounded-xl border border-primary/60 object-cover shadow-[0_0_20px_rgba(200,170,110,0.16)] shrink-0"
           />
@@ -709,7 +710,7 @@ export const HeroGuide: React.FC<HeroGuideProps> = ({
               >
                 <span className="text-[10px] font-medium text-muted-foreground">鞋履</span>
                 <img
-                  src={topShoe.iconUrl}
+                  src={catalogImage(topShoe)}
                   alt={topShoe.name}
                   className="w-6 h-6 rounded border border-primary/30"
                 />
@@ -734,7 +735,7 @@ export const HeroGuide: React.FC<HeroGuideProps> = ({
                         className="flex items-center gap-1.5 cursor-help group"
                       >
                         <img
-                          src={im.iconUrl}
+                          src={catalogImage(im)}
                           alt={im.name}
                           className="w-6 h-6 rounded border border-primary/35 group-hover:border-accent/60 transition"
                         />

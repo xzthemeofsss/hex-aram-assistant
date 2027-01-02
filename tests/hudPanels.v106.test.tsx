@@ -161,15 +161,13 @@ describe('v1.0.6 HUD fountain panels', () => {
       ]
     }
     const tree = HudFountainItemStrip({ advice, items: seed.items }) as ReactNode
-    expect(
-      treeElements(tree).filter(
-        (node) =>
-          node.type === 'img' &&
-          ['3006', '3031', '3089', '3157', '4645', '6653'].some(
-            (id) => node.props.src === item(id).iconUrl
-          )
-      )
-    ).toHaveLength(6)
+    const icons = treeElements(tree)
+      .filter((node) => node.type === 'img')
+      .map((node) => String(node.props.src))
+    expect(icons).toHaveLength(6)
+    for (const id of ['3006', '3031', '3089', '3157', '4645', '6653']) {
+      expect(icons).toContainEqual(expect.stringContaining(`/catalog/items/${id}.webp`))
+    }
     expect(treeText(tree)).toContain('✓')
     expect(treeText(tree)).not.toMatch(/差\d+金|金币够|装备已齐/)
     expect(

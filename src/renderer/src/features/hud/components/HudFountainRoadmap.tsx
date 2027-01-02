@@ -1,3 +1,4 @@
+import { catalogImage } from '@/lib/catalogImage'
 import React, { useRef, useState } from 'react'
 import type {
   AugmentMeta,
@@ -205,9 +206,9 @@ export const HudFountainRoadmap: React.FC<HudFountainRoadmapProps> = ({
                       title={`${comp.name} (${comp.cost}金) · ${comp.reason}`}
                       className="inline-flex min-w-0 items-center gap-1 rounded border border-white/15 bg-black/30 px-1 py-0.5 text-[#F0E6D2]"
                     >
-                      {compMeta?.iconUrl && (
+                      {catalogImage(compMeta) && (
                         <img
-                          src={compMeta.iconUrl}
+                          src={catalogImage(compMeta)}
                           alt={comp.name}
                           className="h-4 w-4 shrink-0 rounded-sm"
                         />
@@ -303,8 +304,12 @@ export const HudFountainRoadmap: React.FC<HudFountainRoadmapProps> = ({
                     onClick={() => void handleRemoveAugment(id)}
                     className="inline-flex items-center gap-0.5 rounded border border-white/15 bg-black/35 px-1 py-0.5 hover:border-rose-400/60 hover:text-rose-200 cursor-pointer"
                   >
-                    {aug.iconUrl && (
-                      <img src={aug.iconUrl} alt={aug.name} className="h-3.5 w-3.5 rounded-sm" />
+                    {catalogImage(aug) && (
+                      <img
+                        src={catalogImage(aug)}
+                        alt={aug.name}
+                        className="h-3.5 w-3.5 rounded-sm"
+                      />
                     )}
                     <span className="max-w-[54px] truncate">{aug.name}</span>
                   </button>

@@ -1,3 +1,4 @@
+import { catalogImage } from '@/lib/catalogImage'
 import React, { useEffect, useState } from 'react'
 import {
   ArrowLeftRight,
@@ -286,8 +287,12 @@ export const HudChampSelectActionPanel: React.FC<HudChampSelectActionPanelProps>
 
         {myHero && (
           <span className="inline-flex min-w-0 items-center gap-1 rounded-md border border-white/12 bg-white/[0.06] px-1.5 py-0.5 text-[11.5px] text-[#E2C992]">
-            {myHero.avatarUrl && (
-              <img src={myHero.avatarUrl} alt="" className="h-3.5 w-3.5 rounded-sm object-cover" />
+            {catalogImage(myHero) && (
+              <img
+                src={catalogImage(myHero)}
+                alt=""
+                className="h-3.5 w-3.5 rounded-sm object-cover"
+              />
             )}
             <span className="truncate font-semibold">{myHero.name}</span>
           </span>
@@ -333,9 +338,9 @@ export const HudChampSelectActionPanel: React.FC<HudChampSelectActionPanelProps>
             <div className="border-b border-rose-400/35 bg-rose-950/75 px-3 py-2">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-2">
-                  {watchingTargetMeta?.avatarUrl ? (
+                  {catalogImage(watchingTargetMeta) ? (
                     <img
-                      src={watchingTargetMeta.avatarUrl}
+                      src={catalogImage(watchingTargetMeta)}
                       alt=""
                       className="h-6 w-6 shrink-0 rounded border border-rose-300/60 object-cover"
                     />
@@ -414,9 +419,9 @@ export const HudChampSelectActionPanel: React.FC<HudChampSelectActionPanelProps>
                               title={`点击立即换用 ${meta?.name ?? id}`}
                               className="group pointer-events-auto flex items-center gap-2 rounded-lg border border-white/14 bg-[#0F1B2E]/95 px-2 py-1.5 text-left transition-colors hover:border-[#0AC8B9]/80 hover:bg-[#142742] disabled:opacity-70 cursor-pointer"
                             >
-                              {meta?.avatarUrl ? (
+                              {catalogImage(meta) ? (
                                 <img
-                                  src={meta.avatarUrl}
+                                  src={catalogImage(meta)}
                                   alt=""
                                   className="h-7.5 w-7.5 shrink-0 rounded-md border border-white/15 object-cover"
                                 />
@@ -504,9 +509,9 @@ export const HudChampSelectActionPanel: React.FC<HudChampSelectActionPanelProps>
                               }`}
                             >
                               <div className="relative h-7.5 w-7.5 shrink-0">
-                                {meta?.avatarUrl ? (
+                                {catalogImage(meta) ? (
                                   <img
-                                    src={meta.avatarUrl}
+                                    src={catalogImage(meta)}
                                     alt=""
                                     className="h-7.5 w-7.5 rounded-md border border-amber-300/45 object-cover"
                                   />
@@ -565,9 +570,9 @@ export const HudChampSelectActionPanel: React.FC<HudChampSelectActionPanelProps>
                               }`}
                             >
                               <div className="relative h-7.5 w-7.5 shrink-0">
-                                {meta?.avatarUrl ? (
+                                {catalogImage(meta) ? (
                                   <img
-                                    src={meta.avatarUrl}
+                                    src={catalogImage(meta)}
                                     alt=""
                                     className="h-7.5 w-7.5 rounded-md border border-sky-300/45 object-cover"
                                   />

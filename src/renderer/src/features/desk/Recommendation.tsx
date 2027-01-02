@@ -1,3 +1,4 @@
+import { catalogImage } from '@/lib/catalogImage'
 import { byHeroWinRate } from '@/heroOrder'
 import { CatalogIcon } from '@/components/CatalogIcon'
 import { isIncompleteOffer } from '@shared/hudProjection'
@@ -51,7 +52,7 @@ export function ItemLine({ ids, items }: { ids: string[]; items: Record<string, 
           >
             {i > 0 && <ChevronRight />}
             <CatalogIcon
-              src={items[id].iconUrl}
+              src={catalogImage(items[id])}
               name={items[id].name}
               decorative={false}
               fallback={itemLabel(items[id].name)}
@@ -153,7 +154,7 @@ function Picker({
         <div className="desk-options" key={q + group}>
           {filtered.map((r) => (
             <button key={r.id} onClick={() => select(r.id)} title={'desc' in r ? r.desc : r.title}>
-              <CatalogIcon src={'avatarUrl' in r ? r.avatarUrl : r.iconUrl} name={r.name} />
+              <CatalogIcon src={catalogImage(r)} name={r.name} />
               <span>
                 <b>{r.name}</b>
                 <small>
@@ -257,7 +258,7 @@ export function Recommendation({
           </button>
         </div>
         <div className="desk-profile">
-          <CatalogIcon src={hero.avatarUrl} name={hero.name} />
+          <CatalogIcon src={catalogImage(hero)} name={hero.name} />
           <div>
             <h2>
               {hero.name}
@@ -312,7 +313,7 @@ export function Recommendation({
           {shoe && items[shoe] && (
             <div className="desk-shoe">
               <CatalogIcon
-                src={items[shoe].iconUrl}
+                src={catalogImage(items[shoe])}
                 name={items[shoe].name}
                 fallback={itemLabel(items[shoe].name)}
               />

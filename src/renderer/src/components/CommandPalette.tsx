@@ -1,3 +1,4 @@
+import { catalogImage } from '@/lib/catalogImage'
 import { byHeroWinRate } from '@/heroOrder'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { BookMarked, Compass, CornerDownLeft, Search, Settings } from 'lucide-react'
@@ -313,7 +314,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                     <>
                       <div className="flex items-center gap-2.5 min-w-0">
                         <img
-                          src={entry.hero.avatarUrl}
+                          src={catalogImage(entry.hero)}
                           alt=""
                           className="size-7 rounded border border-primary/40 shrink-0"
                         />
@@ -344,9 +345,9 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                   {entry.kind === 'augment' && (
                     <>
                       <div className="flex items-center gap-2.5 min-w-0">
-                        {entry.augment.iconUrl ? (
+                        {catalogImage(entry.augment) ? (
                           <img
-                            src={entry.augment.iconUrl}
+                            src={catalogImage(entry.augment)}
                             alt=""
                             className="size-7 rounded bg-black/50 p-0.5 border border-white/15 shrink-0"
                           />
@@ -379,9 +380,9 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                   {entry.kind === 'item' && (
                     <>
                       <div className="flex items-center gap-2.5 min-w-0">
-                        {entry.item.iconUrl && (
+                        {catalogImage(entry.item) && (
                           <img
-                            src={entry.item.iconUrl}
+                            src={catalogImage(entry.item)}
                             alt=""
                             className="size-7 rounded border border-white/15 shrink-0"
                           />

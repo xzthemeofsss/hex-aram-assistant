@@ -1,3 +1,4 @@
+import { catalogImage } from '@/lib/catalogImage'
 import { useMemo, useState } from 'react'
 import { ChevronRight, Gem, Search, Star } from 'lucide-react'
 import { resolveHeroGuideShoe } from '@shared/heroGuideUtils'
@@ -25,7 +26,7 @@ function Equipment({ item }: { item: ItemMeta }) {
       className="flex min-w-0 items-center gap-2"
       title={item.name + ' · ' + (item.brief || item.totalGold + ' 金币')}
     >
-      <img src={item.iconUrl} alt="" className="size-8 shrink-0 rounded-md" />
+      <img src={catalogImage(item)} alt="" className="size-8 shrink-0 rounded-md" />
       <span className="truncate text-xs">{item.name}</span>
     </span>
   )
@@ -79,7 +80,7 @@ export function HeroOverview({
         aria-label="英雄与出装"
       >
         <div className="flex items-center gap-4">
-          <img className="size-15 rounded-xl object-cover" src={hero.avatarUrl} alt="" />
+          <img className="size-15 rounded-xl object-cover" src={catalogImage(hero)} alt="" />
           <div className="flex-1">
             <div className="flex items-center gap-2">
               <h1 className="text-xl font-bold">{hero.name}</h1>
@@ -198,9 +199,9 @@ export function HeroOverview({
                     onMouseLeave={() => setFocused(null)}
                     onClick={() => onOpenInAugmentDex(stat.augmentId)}
                   >
-                    {meta.iconUrl && (
+                    {catalogImage(meta) && (
                       <img
-                        src={meta.iconUrl}
+                        src={catalogImage(meta)}
                         alt=""
                         loading="lazy"
                         decoding="async"

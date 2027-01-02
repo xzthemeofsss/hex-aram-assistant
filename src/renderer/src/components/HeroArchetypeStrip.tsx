@@ -1,3 +1,4 @@
+import { catalogImage } from '../lib/catalogImage'
 import React, { useEffect, useRef, useState } from 'react'
 import { Compass, ShieldAlert, Sparkles } from 'lucide-react'
 import type { ArchetypeCard, AugmentMeta, ItemMeta } from '@shared/types'
@@ -176,9 +177,9 @@ export function HeroArchetypeStrip({
                           : 'cursor-help'
                       }`}
                     >
-                      {aug?.iconUrl && (
+                      {catalogImage(aug) && (
                         <img
-                          src={aug.iconUrl}
+                          src={catalogImage(aug)}
                           alt=""
                           loading="lazy"
                           decoding="async"
@@ -221,9 +222,9 @@ export function HeroArchetypeStrip({
                       onMouseLeave={() => onHoverItem?.(null)}
                       className="flex items-center gap-2.5 rounded-lg border border-primary/20 bg-[#0e1729] hover:border-primary/45 px-2.5 py-2 transition cursor-help"
                     >
-                      {item?.iconUrl && (
+                      {catalogImage(item) && (
                         <img
-                          src={item.iconUrl}
+                          src={catalogImage(item)}
                           alt=""
                           loading="lazy"
                           decoding="async"

@@ -1,3 +1,4 @@
+import { catalogImage } from '@/lib/catalogImage'
 import React, { useEffect, useMemo, useState } from 'react'
 import { ArrowRight, Plus, RotateCcw, Search, Sparkles, X } from 'lucide-react'
 import { matchesSearchQuery } from '@shared/pinyin'
@@ -143,8 +144,8 @@ export const HeroSynergySimulatorPanel: React.FC<HeroSynergySimulatorPanelProps>
                 onMouseLeave={() => onHoverAugment(null)}
                 className="inline-flex items-center gap-1.5 rounded-md border border-accent/45 bg-accent/14 px-2 py-1 text-xs font-semibold text-accent cursor-pointer hover:border-rose-400/60"
               >
-                {aug.iconUrl && (
-                  <img src={aug.iconUrl} alt="" className="size-4 rounded-sm bg-black/40" />
+                {catalogImage(aug) && (
+                  <img src={catalogImage(aug)} alt="" className="size-4 rounded-sm bg-black/40" />
                 )}
                 <span>{aug.name}</span>
                 <X className="size-3 opacity-80" />
@@ -208,7 +209,7 @@ export const HeroSynergySimulatorPanel: React.FC<HeroSynergySimulatorPanelProps>
                 className="inline-flex items-center gap-1 rounded border border-white/12 bg-[#0d1627] px-1.5 py-1 text-[11px] text-slate-300 cursor-help"
               >
                 <img
-                  src={items[result.recommendedShoeId].iconUrl}
+                  src={catalogImage(items[result.recommendedShoeId])}
                   alt={items[result.recommendedShoeId].name}
                   className="size-5 rounded-sm"
                 />
@@ -230,7 +231,7 @@ export const HeroSynergySimulatorPanel: React.FC<HeroSynergySimulatorPanelProps>
                         : 'border-primary/25 bg-[#0d1627] text-foreground'
                     }`}
                   >
-                    <img src={item.iconUrl} alt={item.name} className="size-5 rounded-sm" />
+                    <img src={catalogImage(item)} alt={item.name} className="size-5 rounded-sm" />
                     <span>{item.name}</span>
                   </div>
                   {idx < result.simulatedItemIds.length - 1 && (
@@ -291,9 +292,9 @@ export const HeroSynergySimulatorPanel: React.FC<HeroSynergySimulatorPanelProps>
                     onClick={() => onOpenInAugmentDex(row.augmentId)}
                     className="flex items-center gap-2 min-w-0 text-left cursor-pointer"
                   >
-                    {meta?.iconUrl && (
+                    {catalogImage(meta) && (
                       <img
-                        src={meta.iconUrl}
+                        src={catalogImage(meta)}
                         alt=""
                         className="size-7 rounded bg-black/50 p-0.5 border border-white/15 shrink-0"
                       />

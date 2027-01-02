@@ -1,3 +1,4 @@
+import { augmentImage } from '@/lib/catalogImage'
 import type { AugmentMeta, SituationalAugmentEval, UserPreferences } from '@shared/types'
 import { SpatialCardBadge } from '@/features/hud/components/SpatialCardBadge'
 import { Badge } from '@/components/ui/badge'
@@ -15,7 +16,7 @@ export const PREVIEW_AUGMENT: AugmentMeta = {
   name: '珠光护手',
   rarity: 'prismatic',
   desc: '你的技能可以暴击。',
-  iconUrl: '',
+  iconUrl: augmentImage('1048'),
   tags: ['AP', 'crit'],
   pinyinFull: 'zhuguanghushou',
   pinyinInitials: 'zghs'

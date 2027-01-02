@@ -1,3 +1,4 @@
+import { catalogImage } from '@/lib/catalogImage'
 import React from 'react'
 import {
   BookOpen,
@@ -140,7 +141,7 @@ export const HudTopControlBar: React.FC<HudTopControlBarProps> = ({
             <span className="text-[10px] text-[#94A3B8]">
               {gameState.isDead ? '下一件' : '预备'}
             </span>
-            <img src={nextItem.iconUrl} alt="" className="w-5 h-5 rounded" />
+            <img src={catalogImage(nextItem)} alt="" className="w-5 h-5 rounded" />
             <span className="text-[#F0E6D2]">{shopItemSearchLabel(nextItem.name)}</span>
             {nextStep.sourceTag === '海克斯变阵' && (
               <span className="text-[9px] text-amber-200">海克斯联动</span>

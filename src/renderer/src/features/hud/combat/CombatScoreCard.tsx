@@ -1,3 +1,4 @@
+import { catalogImage } from '../../../lib/catalogImage'
 import { useState } from 'react'
 import { isOfferTrap, type PickDiscrepancyHint } from '@shared/hudPickExplanation'
 import type {
@@ -27,16 +28,11 @@ interface CombatScoreCardProps {
 
 function CombatIcon({ meta }: { meta: AugmentMeta }) {
   const [failedIcon, setFailedIcon] = useState('')
+  const src = catalogImage(meta)
   return (
     <span className="combat-icon" data-rarity={meta.rarity} aria-hidden="true">
-      {meta.iconUrl && failedIcon !== meta.iconUrl ? (
-        <img
-          width={40}
-          height={40}
-          src={meta.iconUrl}
-          alt=""
-          onError={() => setFailedIcon(meta.iconUrl)}
-        />
+      {src && failedIcon !== src ? (
+        <img width={40} height={40} src={src} alt="" onError={() => setFailedIcon(src)} />
       ) : (
         meta.name.slice(0, 2)
       )}

@@ -71,9 +71,17 @@ describe('对局桌面', () => {
     expect(html).toContain('Alt+Q')
     expect(html).toContain('切换深色')
   })
-  it('设备离线时提供可读的装备简称和完整名称', () => {
-    const cap = { ...items['3089'], name: '灭世者的死亡之帽', iconUrl: '' }
+  it('装备没有远程地址时也使用随包提供的图标', () => {
+    const cap = { ...items['3089'], iconUrl: '' }
     const html = renderToStaticMarkup(<ItemLine ids={['3089']} items={{ '3089': cap }} />)
+    expect(html).toContain('<img')
+    expect(html).toContain('3089.webp')
+    expect(html).not.toContain('https://')
+  })
+
+  it('未知装备没有可用图片时提供可读的简称和完整名称', () => {
+    const cap = { ...items['3089'], id: 'new-cap', name: '灭世者的死亡之帽', iconUrl: '' }
+    const html = renderToStaticMarkup(<ItemLine ids={['new-cap']} items={{ 'new-cap': cap }} />)
     expect(html).toContain('>大帽</i>')
     expect(html).toContain('aria-label="灭世者的死亡之帽"')
   })

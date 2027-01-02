@@ -1,3 +1,4 @@
+import { catalogImage } from '@/lib/catalogImage'
 import React, { useEffect, useRef, useState } from 'react'
 import type { AugmentMeta, AugmentPivotBuild, ItemMeta } from '@shared/types'
 
@@ -59,9 +60,9 @@ export function HeroPivotBuilds({ pivots, augments, items, onHoverItem, onHoverA
                     : 'border-white/[0.08] bg-[#0b1220] text-muted-foreground hover:border-primary/30 hover:text-foreground'
                 }`}
               >
-                {aug.iconUrl && (
+                {catalogImage(aug) && (
                   <img
-                    src={aug.iconUrl}
+                    src={catalogImage(aug)}
                     alt=""
                     loading="lazy"
                     decoding="async"
@@ -84,9 +85,9 @@ export function HeroPivotBuilds({ pivots, augments, items, onHoverItem, onHoverA
       {/* Right Column: Fixed Header + Independent Scrollable First-Item Table */}
       <div className="lg:col-span-8 flex min-h-0 min-w-0 flex-col bg-[#060A12]">
         <div className="px-4 py-3 xl:px-5 border-b border-primary/18 bg-[#0a111f] flex items-start gap-3 shrink-0">
-          {activeAug.iconUrl && (
+          {catalogImage(activeAug) && (
             <img
-              src={activeAug.iconUrl}
+              src={catalogImage(activeAug)}
               alt=""
               className="size-10 rounded-lg bg-black/50 p-0.5 border border-white/20 shrink-0"
             />
@@ -135,9 +136,9 @@ export function HeroPivotBuilds({ pivots, augments, items, onHoverItem, onHoverA
                         title={meta?.fullDesc || meta?.brief}
                       >
                         <span className="flex items-center gap-2.5">
-                          {meta?.iconUrl && (
+                          {catalogImage(meta) && (
                             <img
-                              src={meta.iconUrl}
+                              src={catalogImage(meta)}
                               alt=""
                               loading="lazy"
                               decoding="async"

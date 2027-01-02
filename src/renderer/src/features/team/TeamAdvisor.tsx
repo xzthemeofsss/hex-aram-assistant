@@ -1,3 +1,4 @@
+import { catalogImage } from '@/lib/catalogImage'
 import { byHeroWinRate } from '@/heroOrder'
 import { useEffect, useMemo, useState } from 'react'
 import {
@@ -39,9 +40,9 @@ function Portrait({ hero }: { hero: HeroMeta }) {
   return (
     <span className="relative inline-grid size-7 shrink-0 place-items-center overflow-hidden rounded-sm border border-border bg-muted text-xs">
       {hero.name.slice(0, 1)}
-      {hero.avatarUrl && (
+      {catalogImage(hero) && (
         <img
-          src={hero.avatarUrl}
+          src={catalogImage(hero)}
           width={28}
           height={28}
           alt=""

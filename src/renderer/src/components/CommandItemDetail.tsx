@@ -1,3 +1,4 @@
+import { catalogImage } from '@/lib/catalogImage'
 import { useState } from 'react'
 import type { ItemMeta } from '@shared/types'
 import type { ItemRecipe } from '@shared/seedExtensions'
@@ -30,7 +31,9 @@ export function CommandItemDetail({ item, items, itemRecipes, onInspect, onBack 
       onClick={() => onInspect(component.id)}
       className="inline-flex items-center gap-1.5 rounded-md border border-white/15 bg-white/5 px-2 py-1.5 text-xs hover:border-primary cursor-pointer"
     >
-      {component.iconUrl && <img src={component.iconUrl} alt="" className="size-5 rounded" />}
+      {catalogImage(component) && (
+        <img src={catalogImage(component)} alt="" className="size-5 rounded" />
+      )}
       {component.name}
       <span className="text-muted-foreground">{component.totalGold} 金</span>
     </button>
@@ -42,8 +45,12 @@ export function CommandItemDetail({ item, items, itemRecipes, onInspect, onBack 
         ← 返回搜索列表
       </Button>
       <div className="flex items-start gap-3">
-        {item.iconUrl && (
-          <img src={item.iconUrl} alt="" className="size-14 rounded-lg border border-primary/40" />
+        {catalogImage(item) && (
+          <img
+            src={catalogImage(item)}
+            alt=""
+            className="size-14 rounded-lg border border-primary/40"
+          />
         )}
         <div className="flex-1 space-y-1">
           <h2 className="text-base font-bold">{item.name}</h2>

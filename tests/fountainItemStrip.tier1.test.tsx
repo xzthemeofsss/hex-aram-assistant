@@ -61,8 +61,8 @@ describe('Tier 1 fountain next completed-item presentation', () => {
       (node) => node.props['data-hud-role'] === 'fountain-next-item'
     )
     expect(treeText(target)).toBe('下件：' + seed.items['3033'].name)
-    expect(treeElements(target).find((node) => node.type === 'img')?.props.src).toBe(
-      seed.items['3033'].iconUrl
+    expect(treeElements(target).find((node) => node.type === 'img')?.props.src).toContain(
+      '/catalog/items/3033.webp'
     )
     expect(target.props.className).toContain('border-[#5CF2E5]')
     const images = treeElements(tree).filter((node) => node.type === 'img')
@@ -85,7 +85,7 @@ describe('Tier 1 fountain next completed-item presentation', () => {
     expect(treeText(target)).toContain(seed.items['3089'].name)
     expect(
       treeElements(tree).filter(
-        (node) => node.type === 'img' && node.props.src === seed.items['3089'].iconUrl
+        (node) => node.type === 'img' && String(node.props.src).includes('/catalog/items/3089.webp')
       )
     ).toHaveLength(1)
     expect(treeElements(tree).filter((node) => node.type === 'img')).toHaveLength(6)

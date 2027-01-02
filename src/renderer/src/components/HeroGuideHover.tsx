@@ -1,3 +1,4 @@
+import { catalogImage } from '@/lib/catalogImage'
 import React from 'react'
 import type { HeroAugmentStat, ItemMeta, AugmentMeta } from '@shared/types'
 import { VERDICT_STYLE } from './heroGuideStyles'
@@ -22,7 +23,7 @@ export function HeroGuideHover({
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
                     <img
-                      src={hoveredItem.iconUrl}
+                      src={catalogImage(hoveredItem)}
                       alt=""
                       className="w-11 h-11 rounded-lg border border-primary/45"
                     />
@@ -44,9 +45,9 @@ export function HeroGuideHover({
               <>
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-3">
-                    {augments[hoveredAug.augmentId].iconUrl && (
+                    {catalogImage(augments[hoveredAug.augmentId]) && (
                       <img
-                        src={augments[hoveredAug.augmentId].iconUrl}
+                        src={catalogImage(augments[hoveredAug.augmentId])}
                         alt=""
                         className="w-11 h-11 rounded-lg bg-black/50 p-0.5 border border-white/20"
                       />

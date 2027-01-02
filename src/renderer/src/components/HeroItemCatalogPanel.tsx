@@ -1,3 +1,4 @@
+import { catalogImage } from '@/lib/catalogImage'
 import React, { useMemo, useState } from 'react'
 import { Filter, Link2, Sparkles } from 'lucide-react'
 import {
@@ -234,8 +235,8 @@ export const HeroItemCatalogPanel: React.FC<HeroItemCatalogPanelProps> = ({
                     : 'border-white/[0.08] bg-[#0d1627] text-muted-foreground hover:text-foreground hover:border-primary/35'
                 }`}
               >
-                {aug.iconUrl && (
-                  <img src={aug.iconUrl} alt="" className="size-4 rounded bg-black/50" />
+                {catalogImage(aug) && (
+                  <img src={catalogImage(aug)} alt="" className="size-4 rounded bg-black/50" />
                 )}
                 <span>{aug.name}</span>
               </button>
@@ -302,7 +303,7 @@ export const HeroItemCatalogPanel: React.FC<HeroItemCatalogPanelProps> = ({
                       <td className="px-3.5 py-2">
                         <div className="flex items-center gap-2.5 flex-wrap">
                           <img
-                            src={meta.iconUrl}
+                            src={catalogImage(meta)}
                             alt=""
                             loading="lazy"
                             decoding="async"

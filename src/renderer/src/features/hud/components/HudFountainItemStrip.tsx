@@ -1,3 +1,4 @@
+import { catalogImage } from '@/lib/catalogImage'
 import React, { useState } from 'react'
 import type { ItemMeta, TacticalAdvice } from '@shared/types'
 import { inventoryHasItem, nextBuildStep } from '@shared/hudAdviceProjection'
@@ -12,12 +13,13 @@ interface HudFountainItemStripProps {
 
 function ItemIcon({ item }: { item: ItemMeta }) {
   const [failedIcon, setFailedIcon] = useState('')
-  return item.iconUrl && failedIcon !== item.iconUrl ? (
+  const src = catalogImage(item)
+  return src && failedIcon !== src ? (
     <img
-      src={item.iconUrl}
+      src={src}
       alt={item.name}
       className="h-7 w-7 shrink-0 rounded"
-      onError={() => setFailedIcon(item.iconUrl)}
+      onError={() => setFailedIcon(src)}
     />
   ) : (
     <span
@@ -72,7 +74,11 @@ export const HudFountainItemStrip: React.FC<HudFountainItemStripProps> = ({
           {simple ? (
             <ItemIcon item={nextItem} />
           ) : (
-            <img src={nextItem.iconUrl} alt={nextItem.name} className="h-7 w-7 shrink-0 rounded" />
+            <img
+              src={catalogImage(nextItem)}
+              alt={nextItem.name}
+              className="h-7 w-7 shrink-0 rounded"
+            />
           )}
           <span className="min-w-0">
             {simple && (
@@ -111,7 +117,7 @@ export const HudFountainItemStrip: React.FC<HudFountainItemStripProps> = ({
               {simple ? (
                 <ItemIcon item={item} />
               ) : (
-                <img src={item.iconUrl} alt={item.name} className="h-7 w-7 rounded" />
+                <img src={catalogImage(item)} alt={item.name} className="h-7 w-7 rounded" />
               )}
               {step.owned && (
                 <span className="absolute bottom-0 right-0 text-xs text-emerald-200">✓</span>
