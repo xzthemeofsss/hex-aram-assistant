@@ -44,6 +44,19 @@ describe('对局桌面', () => {
     expect(view).toContain('近期加权')
   })
 
+  it.each([
+    ['3048', '弹跳蜜蜂', 'prismatic'],
+    ['1058', '秘术冲拳', 'prismatic'],
+    ['3078', '鼓声暴起 低音轰鸣', 'gold'],
+    ['3086', '小蜜蜂！！！', 'gold']
+  ])('桌面强化 %s 使用对应的小图和深色品质底', (id, name, rarity) => {
+    const entry = augments[id]
+    expect(entry.name).toBe(name)
+    const html = renderToStaticMarkup(<CatalogIcon entry={entry} name={entry.name} />)
+    expect(html).toContain('/augment-list/' + id + '.png')
+    expect(html).toContain(`data-augment="${rarity}"`)
+  })
+
   it('图标不可用时使用单字占位，并向辅助技术保留装备名', () => {
     const html = renderToStaticMarkup(<CatalogIcon name="灭世者的死亡之帽" decorative={false} />)
     expect(html).toContain('aria-label="灭世者的死亡之帽"')

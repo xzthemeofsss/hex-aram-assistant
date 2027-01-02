@@ -7,7 +7,14 @@ const images = import.meta.glob<string>('../assets/catalog/*/*.webp', {
   query: '?url&no-inline'
 })
 
-type CatalogEntry = HeroMeta | AugmentMeta | ItemMeta
+// Compact glyphs are drawn for list rows. Keep the full art for details and the HUD.
+const glyphs = import.meta.glob<string>('../assets/catalog/augment-list/*.png', {
+  eager: true,
+  import: 'default',
+  query: '?url&no-inline'
+})
+
+export type CatalogEntry = HeroMeta | AugmentMeta | ItemMeta
 
 export function augmentImage(id: string, fallback?: string): string {
   return images[`../assets/catalog/augments/${id}.webp`] ?? fallback ?? ''
@@ -22,4 +29,11 @@ export function catalogImage(entry: CatalogEntry | undefined): string {
   }
   if ('rarity' in entry) return augmentImage(entry.id, entry.iconUrl)
   return images[`../assets/catalog/items/${entry.id}.webp`] ?? entry.iconUrl
+}
+
+export function catalogThumbnail(entry: CatalogEntry | undefined): string {
+  if (entry && 'rarity' in entry) {
+    return glyphs[`../assets/catalog/augment-list/${entry.id}.png`] ?? catalogImage(entry)
+  }
+  return catalogImage(entry)
 }

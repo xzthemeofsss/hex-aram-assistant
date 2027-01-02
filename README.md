@@ -318,6 +318,6 @@ pnpm manifest:release                     # 生成 release/latest.json 镜像校
 
 ### 对局版离线图标
 
-桌面和局内界面按目录类别和 ID 读取随包的 WebP 图标。后续版本新增的条目可继续使用数据源给出的图片地址。原始数据和识别指纹不变。
+桌面和局内界面按目录类别和 ID 读取随包的图标。桌面推荐、候选、排行和战绩优先使用 64 像素的 PNG 小图，没有小图时沿用 WebP 原图。后续版本新增的条目可继续使用数据源给出的图片地址。原始数据和识别指纹不变。
 
-[图片目录](src/renderer/src/assets/catalog)中的头像和装备来自腾讯英雄联盟公开图鉴及 [Riot Data Dragon](https://developer.riotgames.com/docs/lol#data-dragon)，强化图标来自 [CommunityDragon](https://www.communitydragon.org/)。对应的来源地址见[种子目录](resources/seed-data/seed-bundle.json)中的 `avatarUrl` 和 `iconUrl`。游戏素材版权归 Riot Games 所有，不属于本仓库的 MIT 代码许可。HexBuddy 与 Riot Games、腾讯无隶属关系，也未获得其背书。
+[图片目录](src/renderer/src/assets/catalog)中的头像和装备来自腾讯英雄联盟公开图鉴及 [Riot Data Dragon](https://developer.riotgames.com/docs/lol#data-dragon)，强化小图按 ID 取自[国服强化图鉴](https://game.gtimg.cn/images/lol/act/img/js/kiwi/kiwi_augments.json)的 `small_Icon`，未收录的条目取自 [CommunityDragon 游戏数据](https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/zh_cn/v1/cherry-augments.json)的 `augmentSmallIconPath`。强化大图来自 [CommunityDragon](https://www.communitydragon.org/)。原图地址见[种子目录](resources/seed-data/seed-bundle.json)中的 `avatarUrl` 和 `iconUrl`。游戏素材版权归 Riot Games 所有，不属于本仓库的 MIT 代码许可。HexBuddy 与 Riot Games、腾讯无隶属关系，也未获得其背书。

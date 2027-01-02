@@ -1,4 +1,3 @@
-import { catalogImage } from '@/lib/catalogImage'
 import { CatalogIcon } from '@/components/CatalogIcon'
 import type { AugmentMeta, HeroMeta, ItemMeta } from '@shared/types'
 import type { MatchParticipant } from '@shared/matchRecords'
@@ -33,7 +32,7 @@ export function HeroLink({
         catalog.onSelectHero(id)
       }}
     >
-      <CatalogIcon src={catalogImage(hero)} name={name} />
+      <CatalogIcon entry={hero} name={name} />
       <span>{name}</span>
       {self && <small>我</small>}
     </button>
@@ -64,7 +63,7 @@ export function RecordBuild({
             title={desc ? `${name}\n${desc}` : name}
             data-rarity={meta && 'rarity' in meta ? meta.rarity : undefined}
           >
-            <CatalogIcon name={name} src={catalogImage(meta)} />
+            <CatalogIcon name={name} entry={meta} />
             {named && name}
           </span>
         )

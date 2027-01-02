@@ -1,4 +1,4 @@
-import { catalogImage } from '../../../lib/catalogImage'
+import { catalogImage, catalogThumbnail } from '../../../lib/catalogImage'
 import { useState } from 'react'
 import { isOfferTrap, type PickDiscrepancyHint } from '@shared/hudPickExplanation'
 import type {
@@ -26,13 +26,20 @@ interface CombatScoreCardProps {
   incomplete?: boolean
 }
 
-function CombatIcon({ meta }: { meta: AugmentMeta }) {
+function CombatIcon({ meta, compact }: { meta: AugmentMeta; compact: boolean }) {
   const [failedIcon, setFailedIcon] = useState('')
-  const src = catalogImage(meta)
+  const src = compact ? catalogThumbnail(meta) : catalogImage(meta)
   return (
     <span className="combat-icon" data-rarity={meta.rarity} aria-hidden="true">
       {src && failedIcon !== src ? (
-        <img width={40} height={40} src={src} alt="" onError={() => setFailedIcon(src)} />
+        <img
+          data-augment={compact ? meta.rarity : undefined}
+          width={40}
+          height={40}
+          src={src}
+          alt=""
+          onError={() => setFailedIcon(src)}
+        />
       ) : (
         meta.name.slice(0, 2)
       )}
@@ -40,14 +47,20 @@ function CombatIcon({ meta }: { meta: AugmentMeta }) {
   )
 }
 
-export function CombatPickedAugments({ picked }: { picked: readonly AugmentMeta[] }) {
+export function CombatPickedAugments({
+  picked,
+  compact = false
+}: {
+  picked: readonly AugmentMeta[]
+  compact?: boolean
+}) {
   if (!picked.length) return null
   return (
     <div className="combat-picked" data-hud-role="combat-picked">
       <span>已选</span>
       {picked.map((meta) => (
         <span key={meta.id} data-rarity={meta.rarity}>
-          <CombatIcon meta={meta} />
+          <CombatIcon meta={meta} compact={compact} />
           {meta.name}
         </span>
       ))}
@@ -145,7 +158,7 @@ export function CombatScoreCard(props: CombatScoreCardProps) {
     >
       {variant === 'desktop' && (
         <div className="combat-identity">
-          <CombatIcon meta={meta} />
+          <CombatIcon meta={meta} compact />
           <div>
             <b>{meta.name}</b>
             <div className="combat-kind">

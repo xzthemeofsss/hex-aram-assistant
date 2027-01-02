@@ -1,4 +1,3 @@
-import { catalogImage } from '@/lib/catalogImage'
 import { CatalogIcon } from '@/components/CatalogIcon'
 import { useState } from 'react'
 import type { GameLiveState, HeroMeta, ItemMeta } from '@shared/types'
@@ -44,7 +43,7 @@ function TeamSide({
         const player = players.find((p) => p.heroId === id)
         return (
           <button key={id} onClick={() => onSelectHero(id)}>
-            <CatalogIcon src={catalogImage(heroes[id])} name={heroes[id].name} />
+            <CatalogIcon entry={heroes[id]} name={heroes[id].name} />
             <span>
               <b>
                 {heroes[id].name}

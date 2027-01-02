@@ -1372,3 +1372,14 @@ button.desk-patch {
   background: var(--secondary);
   border: 1px solid var(--border);
 }
+
+/* The compact artwork has transparent edges and white foreground strokes. */
+:is(.catalog-icon, .combat-icon img)[data-augment='prismatic'] {
+  background: #211f36;
+}
+:is(.catalog-icon, .combat-icon img)[data-augment='gold'] {
+  background: #302419;
+}
+:is(.catalog-icon, .combat-icon img)[data-augment='silver'] {
+  background: #182330;
+}

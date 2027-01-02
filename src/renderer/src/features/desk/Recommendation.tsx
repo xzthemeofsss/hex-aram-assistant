@@ -1,4 +1,3 @@
-import { catalogImage } from '@/lib/catalogImage'
 import { byHeroWinRate } from '@/heroOrder'
 import { CatalogIcon } from '@/components/CatalogIcon'
 import { isIncompleteOffer } from '@shared/hudProjection'
@@ -52,7 +51,7 @@ export function ItemLine({ ids, items }: { ids: string[]; items: Record<string, 
           >
             {i > 0 && <ChevronRight />}
             <CatalogIcon
-              src={catalogImage(items[id])}
+              entry={items[id]}
               name={items[id].name}
               decorative={false}
               fallback={itemLabel(items[id].name)}
@@ -154,7 +153,7 @@ function Picker({
         <div className="desk-options" key={q + group}>
           {filtered.map((r) => (
             <button key={r.id} onClick={() => select(r.id)} title={'desc' in r ? r.desc : r.title}>
-              <CatalogIcon src={catalogImage(r)} name={r.name} />
+              <CatalogIcon entry={r} name={r.name} />
               <span>
                 <b>{r.name}</b>
                 <small>
@@ -258,7 +257,7 @@ export function Recommendation({
           </button>
         </div>
         <div className="desk-profile">
-          <CatalogIcon src={catalogImage(hero)} name={hero.name} />
+          <CatalogIcon entry={hero} name={hero.name} />
           <div>
             <h2>
               {hero.name}
@@ -313,7 +312,7 @@ export function Recommendation({
           {shoe && items[shoe] && (
             <div className="desk-shoe">
               <CatalogIcon
-                src={catalogImage(items[shoe])}
+                entry={items[shoe]}
                 name={items[shoe].name}
                 fallback={itemLabel(items[shoe].name)}
               />
@@ -419,7 +418,7 @@ export function Recommendation({
         <div className="desk-scoreboard">
           {chosen.length > 0 && (
             <div className="desk-chosen">
-              <CombatPickedAugments picked={chosen} />
+              <CombatPickedAugments picked={chosen} compact />
               {!live && <button onClick={() => setPicked(picked.slice(0, -1))}>撤回</button>}
             </div>
           )}

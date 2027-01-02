@@ -1,4 +1,3 @@
-import { catalogImage } from '@/lib/catalogImage'
 import { byHeroWinRate } from '@/heroOrder'
 import { SourceDrawer, HeroSources } from './SourcePanel'
 import { CatalogIcon } from '@/components/CatalogIcon'
@@ -156,7 +155,7 @@ function Drawer({
                   }}
                 >
                   <span>{idx + 1}</span>
-                  <CatalogIcon src={catalogImage(target)} name={target.name} />
+                  <CatalogIcon entry={target} name={target.name} />
                   <div>
                     <div className="desk-line">
                       <b>{target.name}</b>
@@ -446,7 +445,7 @@ export function DataDesk(props: CatalogProps) {
                   <td>{String(row.rank).padStart(2, '0')}</td>
                   <td>
                     <button onClick={() => setFocusId(row.id)}>
-                      <CatalogIcon name={row.source.name} src={catalogImage(row.source)} />
+                      <CatalogIcon name={row.source.name} entry={row.source} />
                       <strong>{'title' in row.source ? row.source.title : row.source.name}</strong>
                       {'title' in row.source && <span>{row.source.name}</span>}
                     </button>
